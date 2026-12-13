@@ -143,6 +143,14 @@ export function specimen(table) {
     straps.push(hinge);
   }
   for(const part of [phones,...straps,...legs.map(({shank})=>shank)])bake(part);
+  for(const {leg} of legs)leg.userData.sensor=5;
+  for(const wing of wings)wing.userData.sensor=4;
+  for(const antenna of feelers)antenna.userData.sensor=3;
+  const mouth=group(head,.215,-.16,0);
+  rod(mouth,band,[0,0,0],[.31,-.15,0],.033,.021);
+  ball(mouth,paint(0x714338),.31,-.15,0,.05,.039,.046);
+  const drop=ball(g,paint(0xffcf65,.13,.09,{emissive:0xcf6900,emissiveIntensity:.75}),
+    .99,.22,.295,.073,.087,.073);
   movable(perch);
   phones.position.copy(head.position);
   const remoteLead=group(perch);
@@ -153,10 +161,14 @@ export function specimen(table) {
   const hover=V([0,0,0]);
   const start=head.position.clone();
   const parked=V([-1.165,.306,.32]);
-  return {body:g, phones, straps, wings, head, legs, feelers, animate(state){
+  return {body:g,mouth,drop, phones, straps, wings, head, legs, feelers, animate(state){
     const {flight,angle,channels,jerk,sleep,phase,open,headset,watch}=state;
     const [hearing,vision,touch,motion,awake]=channels;
-    const flying=state.air;
+    const flying=state.air, wingDrive=state.wing??motion, legDrive=state.leg??motion;
+    const seek=state.reach||0;
+    drop.visible=state.drop>.035;
+    drop.scale.set(.073,.087,.073).multiplyScalar(Math.max(.001,state.drop||0));
+    mouth.scale.x=.12+.88*seek;mouth.scale.y=.35+.65*seek;
     const twitch=Math.sin(phase*2.7)*motion;
     hover.set(flight.x,flight.y+.088*jerk+.016*motion*Math.sin(phase),flight.z);
     g.position.copy(hover);
@@ -166,18 +178,20 @@ export function specimen(table) {
     head.rotation.z=.31*watch*vision-.25*sleep+.11*twitch+.135*jerk;
     const look=Math.atan2(.595+flight.z,Math.max(.4,1.58-flight.x))-angle;
     head.rotation.y=T.MathUtils.clamp(look,-.78,.78)*watch+.07*hearing*Math.sin(phase);
+    head.rotation.y=T.MathUtils.lerp(head.rotation.y,-.57,seek);
+    head.rotation.z=T.MathUtils.lerp(head.rotation.z,0,seek);
     for(let i=0;i<2;i++){
       const sign=i===0?-1:1;
-      wings[i].rotation.z=-.2+.49*sleep-.17*motion;
-      wings[i].rotation.x=sign*(.205+Math.sin(phase*4.3)*(.028+motion*.54+flying*.55));
+      wings[i].rotation.z=-.2+.49*sleep-.17*wingDrive;
+      wings[i].rotation.x=sign*(.205+Math.sin(phase*4.3)*(.028+wingDrive*.54+flying*.55));
       feelers[i].rotation.z=Math.sin(phase*3+i)*(.057+awake*.255+touch*.35)-.31*sleep;
       feelers[i].rotation.y=sign*.14*Math.sin(phase);
       straps[i].rotation.x=-1.52*open;
       straps[i].scale.z=1-.94*open;
     }
     legs.forEach(({leg,mark,shank,foot,side},i)=>{
-      leg.rotation.x=side*(-.54*flying+.32*motion*Math.sin(phase*2+i*2.35)-.18*jerk);
-      leg.rotation.z=.16*motion*Math.sin(phase+i);
+      leg.rotation.x=side*(-.54*flying+.32*legDrive*Math.sin(phase*2+i*2.35)-.18*jerk);
+      leg.rotation.z=.16*legDrive*Math.sin(phase+i);
       shank.updateWorldMatrix(true,false);
       mark.position.copy(foot).applyMatrix4(shank.matrixWorld);
       baseShadow.worldToLocal(mark.position);

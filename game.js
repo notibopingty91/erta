@@ -1,3 +1,4 @@
+import {learning} from './learning.js';
 import * as T from 'three';
 import {Activity,effects} from './activity.js';
 import {Listening} from './audio.js';
@@ -8,6 +9,7 @@ const setText=(selector,txt)=>{const el=$(selector);if(el.textContent!==txt)el.t
 const clamp=T.MathUtils.clamp;
 const time=()=>performance.now()/1000;
 const shortcuts={
+  KeyN:'learning',Digit3:'choose',Digit4:'cue',Digit5:'sugar',Digit6:'train',Digit7:'probe',Digit8:'erase',Digit9:'size',
   KeyE:'touch', Digit1:'calm', Digit2:'sens', KeyX:'cancel', KeyF:'release', KeyC:'route',
   KeyV:'lower', KeyL:'listen', KeyM:'show-scope',KeyO:'open-obj', KeyR:'max', KeyB:'buzz',
   KeyH:'info',KeyP:'full', KeyJ:'stop',KeyK:'pause',KeyY:'preview',KeyG:'move'
@@ -35,6 +37,7 @@ export function walk(pos,dx,dz) {
 }
 export function game(camera,fly,items,graph) {
   const state=new Activity(), ears=new Listening();
+  learning(state);
   const canvas=$('#scene'),keys=new Set(), pad=new Set();
   const ray=new T.Raycaster();
   const locked=()=>document.pointerLockElement===canvas;
@@ -80,6 +83,7 @@ export function game(camera,fly,items,graph) {
     const action=shortcuts[e.code];
     if(!action||e.repeat)return;
     const button=$('#'+action);
+    if(button.closest('#lab')&&$('#lab').hidden)$('#learning').click();
     if(button.closest('[hidden]'))return;
     e.preventDefault();
     if(['info','listen','open-obj','preview'].includes(action))freePointer();
@@ -141,6 +145,7 @@ export function game(camera,fly,items,graph) {
     else capture();
   };
   const targets=[...items,fly.body,fly.phones,graph];
+  let part=3;
   function hit(x,y){
     ray.setFromCamera({x,y},camera);
     let best=-1,nearest=Infinity;
@@ -150,12 +155,16 @@ export function game(camera,fly,items,graph) {
       const result=ray.intersectObject(g,true).find(h=>!h.object.isSprite);
       if(result && result.distance<nearest){
         nearest=result.distance;best=i;
+        let object=result.object;
+        while(object&&!object.userData.sensor)object=object.parent;
+        part=object?.userData.sensor??3;
       }
     });
     return best;
   }
   function interact(x,y){
     const target=hit(x,y);
+    if(target===2||target===3)return touch(part);
     if(target>=0)$('#'+['calm','sens','touch','touch','show-scope'][target]).click();
   }
   function choose(i){
@@ -165,12 +174,13 @@ export function game(camera,fly,items,graph) {
   }
   $('#calm').onclick=()=>choose(0);
   $('#sens').onclick=()=>choose(1);
-  $('#touch').onclick=()=>{
+  $('#touch').onclick=()=>touch(locked()&&hit(0,0)===2?part:3);
+  function touch(zone){
     const held=state.held;
-    state.touch(time());
+    state.touch(time(),zone);
     items.forEach(g=>g.visible=true);
     if(held!==-1)tip(effects[held]+' · Effet en cours');
-    else tip('Contact',550);
+    else tip(['Antenne','Aile','Patte'][zone-3],550);
   };
   $('#cancel').onclick=()=>{
     state.cancel();
@@ -188,6 +198,7 @@ export function game(camera,fly,items,graph) {
   };
   $('#lower').onclick=()=>{state.lowered=!state.lowered;nativeView(false)};
   $('#show-scope').onclick=()=>{
+    if(!$('#lab').hidden&&matchMedia('(max-width:760px),(max-height:635px)').matches)$('#learning').click();
     $('#readout').hidden=!$('#readout').hidden;
     $('#show-scope').setAttribute('aria-pressed',String(!$('#readout').hidden));
   };

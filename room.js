@@ -80,8 +80,8 @@ camera.lookAt(.17,1.57,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let budget=software?340000:2100000;
 function resize() {
-  const budget=software?340000:2100000;
   renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight))));
   renderer.setSize(innerWidth,innerHeight,false);
   camera.aspect=innerWidth/innerHeight;
@@ -111,6 +111,7 @@ addEventListener('resize',resize);
 resize();
 
 const start=performance.now();
+let frames=0, measured=start;
 let last=start, fence=null, travel=0;
 function render(now){
   const elapsed=Math.max(0,(now-start)/1000);
@@ -120,7 +121,7 @@ function render(now){
   const stamp=new Date(elapsed*1000).toISOString().slice(11,19);
   if($('#clock').textContent!==stamp) $('#clock').textContent=stamp;
   travel=T.MathUtils.clamp(travel+(state.lowered?1:-1)*dt*.82,0,1);
-  scope.refresh(elapsed,state.channels);
+  scope.refresh(elapsed,state);
   if(fence){
     if(context.clientWaitSync(fence,0,0)===context.TIMEOUT_EXPIRED){
       requestAnimationFrame(render);
@@ -144,6 +145,18 @@ function render(now){
     lampFill.intensity=3.3*pulse;
   }
   renderer.render(scene,camera);
+  frames++;
+  if(now-measured>=1500){
+    const fps=frames*1000/(now-measured);
+    $('#fps').textContent=fps.toFixed(1)+' FPS';
+    // Adjust fill cost only on GPU, retaining full-resolution controls and charts.
+    if(!software&&!document.hidden&&elapsed>4){
+      const pixels=canvas.width*canvas.height;
+      const next=fps<30?Math.max(500000,pixels*.76):fps>45?Math.min(2100000,budget*1.14):budget;
+      if(next!==budget){budget=next;resize()}
+    }
+    frames=0;measured=now;
+  }
   if(software)fence=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0);
   requestAnimationFrame(render);
 }
