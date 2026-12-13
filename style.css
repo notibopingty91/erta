@@ -25,7 +25,7 @@ button:hover,button[aria-pressed=true],#play{background:var(--green);color:#0a11
 strong{font-size:21px;letter-spacing:-.7px;min-width:178px;text-align:center;text-shadow:0 2px 6px black}
 .tips{font-size:13px;color:#ccd1c9;gap:9px;margin-bottom:12px;text-shadow:0 1px 5px #000}
 .tips svg{width:17px}
-.deck{width:min(360px,100%);background:#0b100ef2;border:var(--rim);padding:7px;border-radius:12px;box-shadow:0 8px 26px #0004}
+.deck{width:min(360px,100%);background:#0b100ef2;border:var(--rim);padding:7px;border-radius:12px;box-shadow:0 8px 26px #0004;backdrop-filter:blur(6px);isolation:isolate}
 form>svg{width:24px;margin:0 9px}
 #link{flex:1;background:none;border:0;color:white;min-width:0;padding:9px 5px;font:inherit}
 #link::placeholder{color:#d8dcd4}

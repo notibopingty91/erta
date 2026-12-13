@@ -27,7 +27,7 @@ function videoID(text) {
 }
 
 const youtube = 'https://www.youtube-nocookie.com';
-let frame, timeout, handshake;
+let frame, timeout, handshake, buffering;
 function send(payload) {
   frame?.contentWindow?.postMessage(JSON.stringify({id: 1, channel: 'widget', ...payload}), youtube);
 }
@@ -37,20 +37,29 @@ function command(func, ...args) {
 function done() {
   clearInterval(handshake);
   clearTimeout(timeout);
+  clearTimeout(buffering);
 }
 window.addEventListener('message', event => {
   if (!frame || event.origin !== youtube || event.source !== frame.contentWindow) return;
   let data;
   try { data = JSON.parse(event.data); } catch { return; }
   if (data?.event === 'onReady' || data?.event === 'initialDelivery') {
-    done();
     if (!volume.disabled) return;
+    done();
     volume.disabled = false;
     message.textContent = '';
     command('addEventListener', 'onError');
     command('addEventListener', 'onAutoplayBlocked');
+    command('addEventListener', 'onStateChange');
     volume.oninput();
     command('playVideo');
+    buffering=setTimeout(()=>{
+      if (!message.textContent) message.textContent='Lecture en attente. Appuie sur ▶ dans la vidéo ou utilise le lien YouTube.';
+    },12000);
+  }
+  if (data?.event === 'onStateChange' && [1,2].includes(data.info)) {
+    clearTimeout(buffering);
+    if (!$('#link').matches(':focus')) message.textContent='';
   }
   if (data?.event === 'onAutoplayBlocked') message.textContent = 'Appuie sur ▶ dans la vidéo pour autoriser le son.';
   if (data?.event === 'onError' || data?.info?.errorCode > 0) {
@@ -97,7 +106,9 @@ $('#music').onsubmit = event => {
     enablejsapi: 1, origin: location.origin, controls: 1, playsinline: 1, autoplay: 1, rel: 0
   });
   frame.src = youtube + '/embed/' + id + '?' + params;
+  const active = frame;
   frame.onload = () => {
+    if (frame !== active) return;
     clearInterval(handshake);
     if (frame && volume.disabled) handshake = setInterval(() => send({event: 'listening'}), 250);
   };
