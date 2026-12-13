@@ -1,0 +1,179 @@
+// Shiu et al., Nature 2024, doi:10.1038/s41586-024-07763-9, Methods
+// and philshiu/Drosophila_brain_model/model.py. mV relative to -52, time in ms.
+// Euler dt 0.2 ms, tau_m 20, tau_g 5, threshold -45, reset -52,
+// refractory 2.2, transmission delay 1.8, 0.275 mV per anatomical synapse.
+const dt=.2, delay=9, unit=.275, external=250*unit;
+const polarity={acetylcholine:1,gaba:-1,glutamate:-1};
+// Aso et al. eLife 2014, doi:10.7554/eLife.04580, figs 2–5.
+// Approximation from driver ensembles MB112C/077B vs MB011B/434B.
+const positive=['MBON11','MBON12'], negative=['MBON01','MBON03','MBON04','MBON05','MBON06'];
+const hash=x=>Math.imul(x^(x>>>16),0x9e3779b1)>>>0;
+export function decode(meta,bytes){
+  const n=meta.rows.length, ptr=new Uint32Array(bytes,0,n+1);
+  const m=ptr[n], to=new Uint16Array(bytes,ptr.byteLength,m);
+  const weights=new Uint16Array(bytes,ptr.byteLength+2*m,m);
+  if(!m||ptr[0]||ptr.byteLength+4*m!==bytes.byteLength||to.some(i=>i>=n)||
+     weights.some(w=>w<5)||ptr.some((p,i)=>i&&p<ptr[i-1]))throw Error('CSR invalide');
+  const cells=meta.rows.map(row=>Object.fromEntries(meta.columns.map((k,i)=>[k,row[i]])));
+  return {ptr,to,weights,cells,compact:meta.compact};
+}
+export class Circuit {
+  constructor(net,small=false){
+    this.net=net;
+    const {cells,ptr,to}=net;
+    const n=this.n=small?net.compact:cells.length;
+    this.sign=new Int8Array(n);
+    const groups=this.groups={plus:[],minus:[],touch:[],motor:[]};
+    for(let i=0;i<n;i++){
+      const c=cells[i];
+      this.sign[i]=polarity[c.consensus_nt]||0;
+      (groups[c.role]??=[]).push(i);
+      if(positive.includes(c.type))groups.plus.push(i);
+      if(negative.includes(c.type))groups.minus.push(i);
+    }
+    groups.touch=[...groups.antenna,...groups.leg,...groups.wing];
+    groups.motor=[...groups.wingMotor,...groups.legMotor,...groups.proboscis];
+    // No direct sensory -> KC edges here. Disjoint deterministic 6.25% patterns.
+    const kc=[...groups.KC].sort((a,b)=>hash(cells[a].bodyId)-hash(cells[b].bodyId));
+    const k=Math.round(kc.length/16);
+    this.patterns=Array.from({length:6},(_,i)=>kc.slice(k*i,k*(i+1)));
+    this.gain=new Float32Array(to.length).fill(1);
+    // Compartment proxy: direct DAN -> MBON targets, PAM-dominant by synapse count.
+    const balance=new Int32Array(n);
+    this.targets=new Map();
+    for(const i of [...groups.PAM,...groups.PPL1]){
+      if(cells[i].consensus_nt!=='dopamine')continue;
+      const pam=cells[i].role==='PAM', targets=[];
+      for(let j=ptr[i];j<ptr[i+1];j++){
+        const b=to[j];
+        if(b>=n||cells[b].role!=='MBON')continue;
+        balance[b]+=(pam?1:-1)*net.weights[j];
+        if(pam)targets.push(b);
+      }
+      if(pam)this.targets.set(i,targets);
+    }
+    this.edges=[];
+    for(const i of groups.KC)for(let j=ptr[i];j<ptr[i+1];j++)
+      if(balance[to[j]]>0)this.edges.push([i,j,to[j]]);
+    this.spikes=new Uint32Array(n);
+    this.v=new Float32Array(n);
+    this.g=new Float32Array(n);
+    this.until=new Int32Array(n);
+    this.ring=Array.from({length:delay},()=>[]);
+    this.last=new Int32Array(n).fill(-1e8);
+    this.mod=new Uint8Array(n);
+    this.now=0;
+    this.activeUntil=0;
+    this.input={audio:0,visual:false,drug:0};
+    this.clear();
+  }
+  clear(){
+    this.gain.fill(1);
+    this.last.fill(-1e8);
+    this.trial=null;
+    this.sugarEnd=0;
+    this.mod.fill(0);
+    this.result=null;
+  }
+  stimulate(id){
+    if(!this.patterns[id])throw Error('Stimulus inconnu');
+    this.trial={id,start:this.now,plus:0,minus:0,rewarded:false};
+    this.result=null;
+  }
+  reward(){
+    this.sugarEnd=this.now+350;
+    this.mod.fill(0);
+  }
+  plasticity(){
+    const trial=this.trial, age=trial?this.now-trial.start:Infinity;
+    if(this.now<this.sugarEnd && trial && this.sugarEnd-350>trial.start && !trial.rewarded && age>0 && age<3000){
+      for(const [i,targets] of this.targets)if(this.last[i]>=this.sugarEnd-350)
+        for(const target of targets)this.mod[target]=1;
+      if(this.mod.some(Boolean)){
+        for(const [i,j,b] of this.edges)
+          if(this.mod[b]&&this.last[i]>=trial.start&&this.now-this.last[i]<=2500)this.gain[j]*=.56;
+        trial.rewarded=true;
+      }
+    }
+    if(age>=3000&&trial){
+      if(!trial.rewarded)for(const [i,j] of this.edges)
+        if(this.last[i]>=trial.start)this.gain[j]+=(1-this.gain[j])*.36;
+      this.trial=null;
+    }
+    if(this.now%1000===0)for(const [,j] of this.edges)
+      this.gain[j]+=(1-this.gain[j])*(1-Math.exp(-1/1800));
+  }
+  drive(){
+    const {groups:r,input,now,trial}=this;
+    // Deterministic staggered external currents, not new connectome edges.
+    const feed=(group,hz,t=now)=>{
+      if(!hz)return;
+      const period=Math.max(2,Math.round(1000/hz));
+      for(const i of group)if((t+hash(i))%period===0)this.g[i]+=external;
+    };
+    if(input.audio>0)feed(r.auditory,Math.ceil(150*input.audio));
+    if(input.visual)feed(r.visual,45);
+    if(now<this.sugarEnd){feed(r.sugar,110);feed(r.PAM,65)}
+    if(!trial)return;
+    const t=now-trial.start,id=trial.id;
+    if(t>=800)return;
+    if(id<3){
+      const on=id===1||(id===0?t%250<120:t%90<35);
+      if(on)feed(r.auditory,id===1?80:150,t);
+    }else if(t<350)feed([r.antenna,r.wing,r.leg][id-3],140,t);
+    if(t%50===0)for(const i of this.patterns[id])this.g[i]+=external;
+  }
+  advance(ms){
+    const {ptr,to,weights}=this.net;
+    const {n,v,g,until,sign,gain,ring,spikes,last,groups:r}=this;
+    const drug=this.input.drug, threshold=7+drug*3, inhibition=1+drug*.55;
+    const events=[];
+    spikes.fill(0);
+    for(let end=this.now+ms;this.now<end;this.now++){
+      if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual)
+        this.activeUntil=this.now+500;
+      if(this.now>this.activeUntil){
+        if(this.now%10===0)this.plasticity();
+        continue;
+      }
+      this.drive();
+      for(let step=this.now*5;step<this.now*5+5;step++){
+        const due=ring[step%delay];
+        for(const i of due){
+          const scale=sign[i]*unit*(sign[i]<0?inhibition:1);
+          if(!scale)continue;
+          for(let j=ptr[i];j<ptr[i+1];j++)if(to[j]<n)
+            g[to[j]]+=scale*weights[j]*gain[j];
+        }
+        due.length=0;
+        for(let i=0;i<n;i++){
+          if(step<until[i]||(!g[i]&&!v[i]))continue;
+          v[i]+=(g[i]-v[i])*dt/20;
+          g[i]*=1-dt/5;
+          if(v[i]>threshold){
+            v[i]=g[i]=0;until[i]=step+11;
+            this.activeUntil=this.now+500;due.push(i);spikes[i]++;last[i]=this.now;
+            if(events.length<300)events.push([this.now,i]);
+            const trial=this.trial;
+            if(trial&&this.now-trial.start<800){
+              if(r.plus.includes(i))trial.plus++;
+              if(r.minus.includes(i))trial.minus++;
+            }
+          }else if(Math.abs(v[i])+Math.abs(g[i])<1e-6)v[i]=g[i]=0;
+        }
+      }
+      const trial=this.trial;
+      if(trial&&this.now-trial.start===799){
+        const plus=trial.plus/r.plus.length/.8, minus=trial.minus/r.minus.length/.8;
+        this.result={id:trial.id,plus,minus,index:plus-minus};
+      }
+      if(this.now%10===0)this.plasticity();
+    }
+    const total=group=>group.reduce((sum,i)=>sum+spikes[i],0);
+    const rate=group=>total(group)*1000/ms/group.length;
+    const hz=[r.auditory,r.visual,r.touch,r.motor].map(rate);
+    hz.push(spikes.reduce((a,b)=>a+b,0)*1000/ms/n);
+    return {hz,events,dn:total(r.descending),wing:rate(r.wingMotor),leg:rate(r.legMotor),
+      mouth:rate(r.proboscis),result:this.result};
+  }
+}

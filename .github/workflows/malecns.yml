@@ -1,0 +1,31 @@
+name: Rebuild MaleCNS subset
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  subset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy pandas pyarrow
+      - run: python tools/build_subset.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/test_learning.mjs
+      - name: Commit verified subset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/malecns-subset
+          if ! git diff --cached --quiet; then
+            git commit -m "Rebuild verified MaleCNS v1.0 subset"
+            git push origin HEAD:main
+          fi
