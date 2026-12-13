@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { pi,sides,rnd,group,box,ball,cyl,ring,rod,panel,tube,paint,lit,halo,shadow,
-  texture,stencilled,steel,iron,silver,gold,rust,enamel,porcelain,leather,rubber } from './studio.js';
+  movable,texture,stencilled,steel,iron,silver,gold,rust,enamel,porcelain,leather,rubber } from './studio.js';
 
 export function operatingTable(world) {
   const g=group(world);
@@ -54,6 +54,7 @@ export function operatingLight(world) {
   cyl(lamp,silver,0,-.068,0,.128,.09);
   cyl(lamp,porcelain,0,-.157,0,.045,.21);
   halo(lamp,0,-.24,0,3.38,0xc3ff96,.24);
+  return movable(lamp);
 }
 
 export function chair(world){
@@ -135,13 +136,21 @@ export function cart(world){
   for(let i=0;i<23;i++)box(tray,silver,.226,.013,.18-.021*i,.029,.012,.014).rotation.y=.5;
   box(tray,leather,.295,.026,.314,.092,.049,.218,.019);
   const glass=paint(0xdbffed,.13,.28,{transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide});
-  for(let i=0;i<3;i++){
-    const x=.48+i*.101;
-    cyl(tray,glass,x,.036,-.16,.03,.242).rotation.x=pi/2;
-    rod(tray,silver,[x,.036,-.415],[x,.036,.053],.011);
-    for(let j=0;j<4;j++)ring(tray,iron,x,.037,-.23+.039*j,.032,.003);
-    ring(tray,silver,x,.036,-.034,.037,.006);
-  }
+  const syringes=['Calmant','Sensibilisant'].map((name,i)=>{
+    const color=i?'#ffa551':'#6addff';
+    const item=group(tray,.507+i*.202,.039,-.102);
+    const fluid=lit(color);
+    cyl(item,glass,0,0,0,.057,.322).rotation.x=pi/2;
+    rod(item,fluid,[0,0,-.151],[0,0,.081],.041);
+    rod(item,silver,[0,0,-.362],[0,0,-.148],.011);
+    rod(item,iron,[0,0,.068],[0,0,.252],.023);
+    for(let j=0;j<4;j++) ring(item,iron,0,0,-.112+.049*j,.058,.004);
+    ring(item,silver,0,0,.151,.067,.012);
+    cyl(item,fluid,0,0,.261,.064,.026).rotation.x=pi/2;
+    halo(item,0,.05,0,.385,color,.39);
+    stencilled(tray,i?'02':'01',.51+.202*i,.003,.195,.16,.087,'#0e201c',color).rotation.x=-pi/2;
+    return movable(item);
+  });
   for(let i=0;i<2;i++){
     const z=-.377-.083*i;
     box(tray,steel,-.308,.028,z,.598,.037,.048);
@@ -153,9 +162,11 @@ export function cart(world){
     tube(tray,i?leather:rubber,coil,.013,112);
     rod(tray,leather,[.42,.027+i*.027,.5],[.782,.028+i*.027,.445],.023);
   }
+  return syringes;
 }
 
 export function speakers(world){
+  const cones=[];
   for(const s of sides){
     const g=group(world,s*3.66,0,-1.62);
     g.rotation.y=-s*.86;
@@ -164,9 +175,12 @@ export function speakers(world){
       const r=y<1?.365:.24;
       ring(g,iron,0,y,.315,r,.041);
       ring(g,rust,0,y,.322,r+.048,.011);
-      ball(g,iron,0,y,.287,r,.96*r,.052);
-      ball(g,rubber,0,y,.319,r*.442,r*.442,.089);
+      const cone=group(g,0,y,.287);
+      ball(cone,iron,0,0,0,r,.96*r,.052);
+      ball(cone,rubber,0,0,.032,r*.442,r*.442,.089);
+      cones.push(movable(cone));
     }
     ball(g,lit(0xff9b54),-.333,1.544,.313,.02);
   }
+  return cones;
 }

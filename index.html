@@ -19,7 +19,11 @@
 </head>
 <body>
   <main>
-    <canvas id="scene" aria-label="Salle d’opération 3D. Fais glisser pour tourner, défile pour zoomer."></canvas>
+    <div id="projection"></div>
+    <div id="screen"><div>ERTA &nbsp; / &nbsp; 07<br><small>EN ATTENTE DU SIGNAL</small></div></div>
+    <button id="preview-close" hidden>Fermer le lecteur <kbd>Y</kbd></button>
+    <canvas id="scene" tabindex="0" aria-label="Salle 3D à la première personne"></canvas>
+    <div id="aim"></div><div id="prompt"></div>
     <div class="shade"></div>
     <header>
       <div class="brand">
@@ -32,49 +36,77 @@
       </div>
       <span class="division">Bloc opératoire <b>07</b></span>
       <div class="actions">
+        <button id="show-scope" aria-pressed="false">Moniteur <kbd>M</kbd></button>
+        <button id="open-obj" title="Ouvrir un OBJ local">OBJ local <kbd>O</kbd></button>
+        <input type="file" id="obj" accept=".obj" hidden>
         <button id="buzz" aria-label="Ambiance sonore" title="Ambiance sonore" aria-pressed="false">
           <svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>
+          <kbd>B</kbd>
         </button>
-        <button id="info" aria-label="Aide" title="Aide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1"/></svg></button>
-        <button id="full" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+        <button id="info" aria-label="Aide" title="Aide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1"/></svg><kbd>H</kbd></button>
+        <button id="full" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><kbd>P</kbd></button>
       </div>
     </header>
     <div id="state" role="status">Chargement de la salle…</div>
+    <div id="readout" hidden>
+      <canvas id="scope" width="760" height="480" aria-label="Activité simulée"></canvas>
+      <div id="metrics"></div>
+      <div id="sample">Bocal vide</div>
+    </div>
+    <div id="notice" role="status"></div>
     <footer>
-      <section class="views" aria-label="Caméras">
-        <div class="signal"><i></i><span id="cam">CAM 01</span><em></em><time id="clock">00:00:00</time></div>
-        <div class="row"><button id="prev" title="Caméra précédente" aria-label="Caméra précédente"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-          <strong id="view" aria-live="polite">Vue d’ensemble</strong>
-          <button id="next" title="Caméra suivante" aria-label="Caméra suivante"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      <section id="controls">
+        <div id="pad" hidden aria-label="Déplacement">
+          <button data-dir="KeyW" aria-label="Avancer">Z ↑</button>
+          <button data-dir="KeyA" aria-label="Gauche">Q ←</button>
+          <button data-dir="KeyS" aria-label="Reculer">S ↓</button>
+          <button data-dir="KeyD" aria-label="Droite">D →</button>
+          <button data-dir="ShiftLeft" aria-pressed="false">Maj</button>
         </div>
-        <label id="jar" hidden><span id="sample">Bocal vide</span> · <u>Ouvrir un OBJ local</u><input type="file" id="obj" accept=".obj"></label>
+        <div class="signal"><i></i><span id="condition">Attachée</span><em></em><time id="clock">00:00:00</time></div>
+        <div id="effect" hidden><span></span><button id="cancel">Annuler <kbd>X</kbd></button></div>
+        <div class="keys">
+          <button id="touch"><kbd>E</kbd><span>Toucher</span></button>
+          <button id="calm"><kbd>1</kbd>Calmant</button>
+          <button id="sens"><kbd>2</kbd>Sensibilisant</button>
+          <button id="release"><kbd>F</kbd><span>Libérer</span></button>
+          <button id="route"><kbd>C</kbd><span>Enceintes</span></button>
+          <button id="lower"><kbd>V</kbd><span>Baisser l’écran</span></button>
+        </div>
+        <div class="row hints"><button id="lock">Jouer <kbd>Clic</kbd></button>
+          <button id="move">ZQSD <kbd>G</kbd></button><span>Maj · Course</span></div>
       </section>
-      <div class="tips"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg> Glisser pour tourner <span>·</span> Molette pour zoomer</div>
       <section class="deck" aria-label="Lecteur YouTube">
-        <div id="media" hidden>
-          <div id="screen"></div>
-          <div class="row volume">
-            <label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="35">
-            <output for="volume">35 %</output>
-            <button type="button" id="stop" aria-label="Fermer le lecteur" title="Fermer le lecteur">×</button>
-          </div>
-          <a id="external" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a>
+        <div id="video-actions" class="row" hidden>
+          <button id="pause"><span>Lecture</span><kbd>K</kbd></button>
+          <button id="preview"><span>Lecteur</span><kbd>Y</kbd></button>
+          <a id="external" target="_blank" rel="noopener" title="Ouvrir sur YouTube">YouTube ↗</a>
+          <button type="button" id="stop" aria-label="Fermer la vidéo" title="Fermer la vidéo">× <kbd>J</kbd></button>
         </div>
-        <p id="error" role="status"></p>
+        <p id="error" role="status"></p><p id="audio-note" role="status"></p>
         <form id="music" class="row">
           <svg viewBox="0 0 28 20" aria-hidden="true"><rect fill="#ec3736" width="28" height="20" rx="5"/><path fill="white" d="M11 5v10l8-5z"/></svg>
           <input id="link" aria-label="Lien YouTube" placeholder="Coller un lien YouTube" autocomplete="off" spellcheck="false">
-          <button id="play" title="Lire sur YouTube" aria-label="Lire la vidéo"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg></button>
+          <button id="play" disabled title="Lire la vidéo (Entrée)" aria-label="Lire la vidéo"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg></button>
         </form>
+        <div class="row volume">
+          <label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="35">
+          <output for="volume">35 %</output><button id="max">Volume max <kbd>R</kbd></button>
+        </div>
+        <div class="row listening">
+          <button id="listen"><span>Écouter l’onglet</span><kbd>L</kbd></button>
+          <span id="audio-mode">audio simulé</span>
+        </div>
       </section>
     </footer>
     <dialog>
       <button id="close" aria-label="Fermer">×</button>
       <h2>Bloc opératoire 07</h2>
-      <p>Pour explorer la salle, fais glisser l’image et zoome avec la molette ou deux doigts.</p>
-      <p>Les flèches changent de caméra. Les touches 1 à 4 te ramènent au cadrage initial de chaque vue.</p>
-      <p>Le bouton d’ambiance active le grésillement de la lampe. Colle un lien YouTube et appuie sur ▶ pour lancer une vidéo intégrable.</p>
-      <p>La caméra 04 permet d’ouvrir un fichier OBJ dans le bocal. Il reste sur ton appareil.</p>
+      <p>Clique dans la salle pour viser. Échap libère la souris. Avance avec ZQSD (WASD sur clavier anglais) et maintiens Maj pour courir. Sur écran tactile, glisse pour regarder et ouvre les commandes de déplacement.</p>
+      <p>Vise la mouche et clique ou appuie sur E. Pour activer un effet, choisis une seringue sur le chariot ou avec 1 ou 2, puis clique sur la mouche. X annule la sélection ou l’effet.</p>
+      <p>F libère la mouche ou la ramène. C change la sortie virtuelle. En vol, le son passe par les enceintes. V déroule l’écran, K contrôle la lecture et Y affiche les commandes YouTube.</p>
+      <p>L demande le partage de l’onglet avec le son. Seul l’audio est analysé localement, sans enregistrement ni seconde diffusion. Sans partage, le rythme est simulé. R passe le lecteur à 100 %.</p>
+      <p>M agrandit les courbes. O ouvre un OBJ local dans le bocal. Les cinq zones colorées illustrent des valeurs de jeu fictives.</p>
     </dialog>
   </main>
   <script type="module">

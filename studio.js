@@ -170,3 +170,8 @@ export function stencilled(g,text,x,y,z,w,h,bg='#18231c',ink='#e7e1ca'){
   });
   return panel(g,paint(0xffffff,.8,0,{map}),x,y,z,w,h);
 }
+
+export function movable(g) {
+  g.traverse(o=>{ if(o.isMesh) o.userData.move=true; });
+  return g;
+}

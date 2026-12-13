@@ -19,10 +19,30 @@ export function sampleJar(g) {
   const label=document.querySelector('#sample');
   const material=paint(0xffc19b,.49,.1,{side:T.DoubleSide});
   let current;
+  const values={value:[0,0,0,0,0]};
+  // Five artificial strips in model coordinates, purely for the game.
+  const extent=new T.Vector2();
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.activity=values;
+    shader.uniforms.extent={value:extent};
+    shader.vertexShader='varying float region; uniform vec2 extent;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nregion=clamp((position.x-extent.x)/extent.y,0.,.9999)*5.;'
+    );
+    shader.fragmentShader='varying float region; uniform float activity[5];\n'+shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      int zone=int(floor(region));
+      vec3 hue=zone==0?vec3(.16,1.,.55):zone==1?vec3(.72,.2,1.):zone==2?vec3(1.,.3,.05):
+        zone==3?vec3(.04,.44,1.):vec3(.61,1.,.08);
+      totalEmissiveRadiance+=hue*activity[zone]*(.4+1.6*sin(fract(region)*3.14159));`
+    );
+  };
   function show(model){
     const bounds=new T.Box3().setFromObject(model);
     const sphere=bounds.getBoundingSphere(new T.Sphere());
     if(!Number.isFinite(sphere.radius) || sphere.radius<=0) throw Error('OBJ vide');
+    extent.set(bounds.min.x,Math.max(.0001,bounds.max.x-bounds.min.x));
     model.traverse(o=>{
       if(!o.isMesh) return;
       if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -52,6 +72,7 @@ export function sampleJar(g) {
     } catch { label.textContent='OBJ illisible'; }
     finally { input.value=''; }
   };
+  document.querySelector('#open-obj').onclick=()=>input.click();
   // Pages builds this inventory with Jekyll. An empty jar never requests a missing model.
   fetch('./assets.txt').then(r=>r.text()).then(async list=>{
     if(list.trim()!=='cerveau.obj' || revision) return;
@@ -61,4 +82,5 @@ export function sampleJar(g) {
     show(model);
     label.textContent='JRC2018Unisex';
   }).catch(()=>{if(!revision)label.textContent='Modèle indisponible'});
+  return channels=>{values.value=channels};
 }

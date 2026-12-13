@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { group,mesh,paint,texture,ball,cyl,rod,box,tube,ring,shadow,pi,sides,rnd,
-  leather,rubber,iron,silver,gold } from './studio.js';
+  bake,movable,V,leather,rubber,iron,silver,gold } from './studio.js';
 
 function compoundEye() {
   const map=texture(512,512,c=>{
@@ -32,6 +32,7 @@ function wing(g,side) {
   }
   rod(pivot,vein,[-.73,0,-.02],[-.78,0,.08],.005);
   rod(pivot,vein,[-.98,0,.08],[-1,0,.207],.005);
+  bake(pivot);
   return pivot;
 }
 
@@ -68,10 +69,14 @@ function belt(g,x,h,r,width) {
 }
 
 export function specimen(table) {
-  const g=group(table,0,1.08,0);
+  const perch=group(table,0,1.08,0);
+  const g=group(perch);
+  const phones=group(perch), cable=group(perch);
+  const legs=[], feelers=[], straps=[];
+  const baseShadow=group(perch);
   const shell=paint(0x25312e,.33,.52), hair=paint(0x14150e), band=paint(0x594a29,.54,.42);
   const eye=compoundEye();
-  shadow(g,0,.004,0,2.7,1.48);
+  shadow(baseShadow,0,.004,0,2.7,1.48);
   for(let i=0;i<7;i++){
     const r=Math.sqrt(1-((i-2.1)/4.3)**2);
     ball(g,i%2?shell:band,-.32-.113*i,.415-.019*i,0,.203,r*.272,r*.285);
@@ -81,33 +86,40 @@ export function specimen(table) {
     const a=rnd()*2*pi,b=rnd()*pi,x=Math.cos(a)*Math.sin(b),y=Math.cos(b),z=Math.sin(a)*Math.sin(b);
     rod(g,hair,[.073+x*.391,.475+y*.33,z*.32],[.052+x*.43,.49+y*.372,z*.369],.005,.0004,4);
   }
+  bake(g);
   const head=group(g,.557,.535,0);
   ball(head,shell,0,0,0,.277,.29,.327);
   const wings=[];
   for(const s of sides){
     ball(head,eye,.146,.039,.194*s,.195,.228,.161).rotation.y=-s*.39;
-    tube(head,hair,[[.207,.11,.041*s],[.311,.205,.05*s],[.4,.245,.096*s]],.009);
-    ball(head,band,.4,.245,.096*s,.014);
+    const antenna=group(head,.207,.11,.041*s);
+    feelers.push(antenna);
+    tube(antenna,hair,[[0,0,0],[.104,.095,.009*s],[.193,.135,.055*s]],.009);
+    ball(antenna,band,.193,.135,.055*s,.014);
     ball(head,rubber,.23,-.123,.042*s,.082,.043,.039).rotation.z=-.59;
     // Three articulated leg pairs, with tarsi resting on the tabletop.
     for(const [i,x] of [-.22,.04,.28].entries()){
       const knee=[x+(i-1)*.33,.435-i*.03,s*(.432+.042*i)];
       const ankle=[x+(i-1)*.61,.055,s*(i===1?.71:.593)];
       const foot=[ankle[0]+(i-1)*.19-.045,.021,ankle[2]+s*.08];
-      rod(g,shell,[x,.337,s*.155],knee,.071,.047);
-      ball(g,band,...knee,.052);
-      rod(g,hair,knee,ankle,.042,.022);
+      const leg=group(g,x,.337,s*.155);
+      const shank=group(leg,-x,-.337,-s*.155);
+      rod(shank,shell,[x,.337,s*.155],knee,.071,.047);
+      ball(shank,band,...knee,.052);
+      rod(shank,hair,knee,ankle,.042,.022);
       for(let j=0;j<6;j++){
         const p=knee.map((v,k)=>v+(ankle[k]-v)*(j+1)/7);
-        rod(g,hair,p,[p[0]-.04,p[1]-.041,p[2]+s*.045],.007,.001,4);
+        rod(shank,hair,p,[p[0]-.04,p[1]-.041,p[2]+s*.045],.007,.001,4);
       }
-      ball(g,shell,...ankle,.033);
-      rod(g,rubber,ankle,foot,.026,.015);
-      ball(g,hair,...foot,.046,.017,.024);
-      shadow(g,foot[0],.003,foot[2],.23,.135);
+      ball(shank,shell,...ankle,.033);
+      rod(shank,rubber,ankle,foot,.026,.015);
+      ball(shank,hair,...foot,.046,.017,.024);
+      const mark=group(baseShadow);
+      shadow(mark,0,.003,0,.23,.135);
+      legs.push({leg,mark,shank,foot:V(foot),side:s});
     }
     wings.push(wing(g,s));
-    const cup=group(head,-.095,.035,s*.341);
+    const cup=group(phones,-.095,.035,s*.341);
     cup.rotation.x=s*pi/2;
     cyl(cup,rubber,0,0,0,.204,.114);
     ring(cup,rubber,0,-.044,0,.157,.052).rotation.x=pi/2;
@@ -117,14 +129,65 @@ export function specimen(table) {
     ring(cup,gold,0,.151,0,.103,.007).rotation.x=pi/2;
     for(let i=-2;i<=2;i++)box(cup,gold,i*.025,.154,0,.01,.006,.105-Math.abs(i)*.032);
     for(const v of sides)ball(cup,silver,v*.145,.111,0,.014);
-    box(head,silver,-.095,.231,s*.378,.081,.189,.035,.01);
-    box(head,rubber,-.095,.265,s*.378,.108,.089,.059,.01);
+    box(phones,silver,-.095,.231,s*.378,.081,.189,.035,.01);
+    box(phones,rubber,-.095,.265,s*.378,.108,.089,.059,.01);
   }
   const arch=[[-.095,.263,-.38],[-.095,.417,-.26],[-.095,.47,0],[-.095,.417,.26],[-.095,.263,.38]];
-  for(let i=-2;i<=2;i++)tube(head,i===0?leather:rubber,arch.map(([x,y,z])=>[x+i*.024,y,z]),.027);
-  tube(g,rubber,[[.46,.394,.43],[.57,.14,.53],[.861,.021,.522],[1.21,.016,.68],[1.14,.005,.9],
+  for(let i=-2;i<=2;i++)tube(phones,i===0?leather:rubber,arch.map(([x,y,z])=>[x+i*.024,y,z]),.027);
+  tube(cable,rubber,[[.46,.394,.43],[.57,.14,.53],[.861,.021,.522],[1.21,.016,.68],[1.14,.005,.9],
     [1.01,-.14,.955],[.9,-.658,.93],[1.43,-1.03,.86],[2.16,-1.046,.52],[2.64,-.33,.191]],.015,86);
-  belt(g,-.645,.647,.44,.143);
-  belt(g,.059,.812,.425,.106);
-  return wings;
+  for(const [x,h,r,w] of [[-.645,.664,.44,.143],[.059,.827,.425,.106]]){
+    const hinge=group(perch,x,0,-r);
+    const loop=group(hinge,-x,0,r);
+    belt(loop,x,h,r,w);
+    straps.push(hinge);
+  }
+  for(const part of [phones,...straps,...legs.map(({shank})=>shank)])bake(part);
+  movable(perch);
+  phones.position.copy(head.position);
+  const remoteLead=group(perch);
+  tube(remoteLead,rubber,[[-1.28,.058,.48],[-1.48,.032,.72],[-1.51,-.14,.91],
+    [-1.17,-.991,.984],[.434,-1.052,1.11],[2.16,-1.046,.52],[2.64,-.33,.191]],.015,78);
+  movable(remoteLead);
+  remoteLead.visible=false;
+  const hover=V([0,0,0]);
+  const start=head.position.clone();
+  const parked=V([-1.165,.306,.32]);
+  return {body:g, phones, straps, wings, head, legs, feelers, animate(state){
+    const {flight,angle,channels,jerk,sleep,phase,open,headset,watch}=state;
+    const [hearing,vision,touch,motion,awake]=channels;
+    const flying=state.air;
+    const twitch=Math.sin(phase*2.7)*motion;
+    hover.set(flight.x,flight.y+.088*jerk+.016*motion*Math.sin(phase),flight.z);
+    g.position.copy(hover);
+    g.rotation.set(.052*twitch,angle+.03*twitch,.047*jerk-.024*sleep);
+    head.position.copy(start);
+    head.position.y+=.029*twitch-.088*sleep+.018*awake;
+    head.rotation.z=.31*watch*vision-.25*sleep+.11*twitch+.135*jerk;
+    const look=Math.atan2(.595+flight.z,Math.max(.4,1.58-flight.x))-angle;
+    head.rotation.y=T.MathUtils.clamp(look,-.78,.78)*watch+.07*hearing*Math.sin(phase);
+    for(let i=0;i<2;i++){
+      const sign=i===0?-1:1;
+      wings[i].rotation.z=-.2+.49*sleep-.17*motion;
+      wings[i].rotation.x=sign*(.205+Math.sin(phase*4.3)*(.028+motion*.54+flying*.55));
+      feelers[i].rotation.z=Math.sin(phase*3+i)*(.057+awake*.255+touch*.35)-.31*sleep;
+      feelers[i].rotation.y=sign*.14*Math.sin(phase);
+      straps[i].rotation.x=-1.52*open;
+      straps[i].scale.z=1-.94*open;
+    }
+    legs.forEach(({leg,mark,shank,foot,side},i)=>{
+      leg.rotation.x=side*(-.54*flying+.32*motion*Math.sin(phase*2+i*2.35)-.18*jerk);
+      leg.rotation.z=.16*motion*Math.sin(phase+i);
+      shank.updateWorldMatrix(true,false);
+      mark.position.copy(foot).applyMatrix4(shank.matrixWorld);
+      baseShadow.worldToLocal(mark.position);
+      mark.position.y=0;
+    });
+    baseShadow.visible=flight.y<.3 && Math.abs(flight.x)<.8 && Math.abs(flight.z)<.55;
+    phones.position.copy(head.position).applyEuler(g.rotation).add(g.position).lerp(parked,1-headset);
+    phones.position.y+=Math.sin(Math.PI*headset)*.84;
+    phones.rotation.set(0,head.rotation.y*headset,head.rotation.z*headset+(1-headset)*1.57);
+    cable.visible=headset>.5;
+    remoteLead.visible=!cable.visible;
+  }};
 }

@@ -1,8 +1,23 @@
 const $ = selector => document.querySelector(selector);
 const message = $('#error');
-const media = $('#media');
+
 const volume = $('#volume');
 const dialog = $('dialog');
+export const video={playing:false,volume:.35,loaded:false};
+export function nativeView(open){
+  $('#projection').classList.toggle('preview',open);
+  $('#preview').setAttribute('aria-pressed',String(open));
+  $('#preview-close').hidden=!open;
+  if(open && document.pointerLockElement)document.exitPointerLock();
+}
+$('#preview').onclick=()=>nativeView(!$('#projection').classList.contains('preview'));
+$('#preview-close').onclick=()=>nativeView(false);
+$('#pause').onclick=()=>command(video.playing?'pauseVideo':'playVideo');
+$('#max').onclick=()=>{volume.value=100;volume.oninput()};
+function playState(value){
+  video.playing=value===1;
+  $('#pause span').textContent=video.playing?'Pause':'Lecture';
+}
 
 $('#info').onclick = () => dialog.showModal();
 $('#close').onclick = () => dialog.close();
@@ -54,33 +69,42 @@ window.addEventListener('message', event => {
     volume.oninput();
     command('playVideo');
     buffering=setTimeout(()=>{
-      if (!message.textContent) message.textContent='Lecture en attente. Appuie sur ▶ dans la vidéo ou utilise le lien YouTube.';
+      if (!message.textContent) message.textContent='Lecture en attente. Ouvre le lecteur et appuie sur ▶ ou utilise le lien YouTube.';
     },12000);
   }
+  if (data?.event === 'onStateChange') playState(data.info);
+  if (data?.event === 'infoDelivery' && typeof data.info?.playerState==='number') playState(data.info.playerState);
   if (data?.event === 'onStateChange' && [1,2].includes(data.info)) {
     clearTimeout(buffering);
     if (!$('#link').matches(':focus')) message.textContent='';
   }
-  if (data?.event === 'onAutoplayBlocked') message.textContent = 'Appuie sur ▶ dans la vidéo pour autoriser le son.';
+  if (data?.event === 'onAutoplayBlocked') message.textContent = 'Ouvre le lecteur (Y) et appuie sur ▶ pour autoriser le son.';
   if (data?.event === 'onError' || data?.info?.errorCode > 0) {
     done();
+    playState(0);
     message.textContent = 'Vidéo indisponible ici. Essaie un autre lien ou ouvre-la sur YouTube.';
   }
   if (data?.event === 'infoDelivery' && typeof data.info?.volume === 'number') {
     volume.value = data.info.muted ? 0 : data.info.volume;
+    video.volume=+volume.value/100;
     $('output').textContent = volume.value + ' %';
   }
 });
 
 function stop() {
   done();
+  video.loaded=false;
+  playState(0);
+  nativeView(false);
   frame = null;
-  $('#screen').replaceChildren();
-  media.hidden = true;
+  $('#screen iframe')?.remove();
+  $('#video-actions').hidden=true;
+  volume.disabled=false;
   message.textContent = '';
 }
 $('#stop').onclick = stop;
 volume.oninput = () => {
+  video.volume=+volume.value/100;
   $('output').textContent = volume.value + ' %';
   command('setVolume', +volume.value);
   command(+volume.value ? 'unMute' : 'mute');
@@ -95,7 +119,9 @@ $('#music').onsubmit = event => {
     return;
   }
   stop();
-  media.hidden = false;
+  video.loaded=true;
+  $('#video-actions').hidden=false;
+  $('#link').blur();
   volume.disabled = true;
   $('#external').href = 'https://www.youtube.com/watch?v=' + id;
   frame = document.createElement('iframe');
@@ -113,6 +139,7 @@ $('#music').onsubmit = event => {
     if (frame && volume.disabled) handshake = setInterval(() => send({event: 'listening'}), 250);
   };
   $('#screen').append(frame);
+  frame.tabIndex=-1;
   timeout = setTimeout(() => {
     done();
     message.textContent = 'YouTube ne répond pas. Utilise les commandes de la vidéo ou ouvre-la sur YouTube.';
