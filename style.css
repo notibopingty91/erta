@@ -1,0 +1,71 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#c0ed82;--edge:clamp(16px,3vw,54px);--rim:1px solid #e8f4dc40}
+body{margin:0;background:#0a100e;color:#f6f7ed;font:15px Arial,sans-serif}
+main,#scene,.shade{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+.shade{pointer-events:none;background:linear-gradient(#030706cd,transparent 17%,transparent 71%,#040806ef),radial-gradient(ellipse at center,transparent 41%,#01040366)}
+header,footer,.row,.brand,.actions,.tips,.signal{display:flex;align-items:center}
+header,footer{position:absolute;left:var(--edge);right:var(--edge);gap:22px;pointer-events:none}
+header{top:max(22px,env(safe-area-inset-top))}
+footer{bottom:max(28px,env(safe-area-inset-bottom));justify-content:space-between;align-items:end}
+button,.deck,#jar{pointer-events:auto}
+.brand{font-size:27px;font-weight:1000;letter-spacing:3px;gap:11px}
+.fly{color:var(--green);width:36px;height:36px}
+.division,.signal{font:12px 'Courier New',monospace;text-transform:uppercase;letter-spacing:1.6px}
+.division{padding:4px 0 4px 20px;border-left:var(--rim)}
+.division b,.signal,.deck a{color:var(--green)}
+.signal{gap:10px;font-weight:bold;margin:0 0 12px 3px}
+i{border-radius:100%;background:var(--green);box-shadow:0 0 10px #bffa8090;width:7px;height:7px}
+em{width:24px;height:1px;background:#dbe5d779}
+time{color:#d2d6c9;font-weight:normal}
+.actions{margin-left:auto;gap:9px}
+button{color:inherit;display:grid;place-items:center;cursor:pointer;background:#0c100fb8;border:var(--rim);border-radius:8px;width:40px;height:40px;font-size:23px}
+button svg,.tips svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+button:hover,button[aria-pressed=true],#play{background:var(--green);color:#0a110c;border-color:transparent}
+#play:hover{background:#e2ffbc}
+strong{font-size:21px;letter-spacing:-.7px;min-width:178px;text-align:center;text-shadow:0 2px 6px black}
+.tips{font-size:13px;color:#ccd1c9;gap:9px;margin-bottom:12px;text-shadow:0 1px 5px #000}
+.tips svg{width:17px}
+.deck{width:min(360px,100%);background:#0b100ef2;border:var(--rim);padding:7px;border-radius:12px;box-shadow:0 8px 26px #0004}
+form>svg{width:24px;margin:0 9px}
+#link{flex:1;background:none;border:0;color:white;min-width:0;padding:9px 5px;font:inherit}
+#link::placeholder{color:#d8dcd4}
+#media{padding-bottom:10px;border-bottom:var(--rim);margin-bottom:6px;max-height:calc(100dvh - 180px);overflow:auto}
+iframe{display:block;width:100%;height:auto;min-height:200px;aspect-ratio:16/9;border:0}
+.volume{gap:10px;margin:7px 4px;font-size:13px}
+#volume{flex:1;min-width:50px;accent-color:var(--green)}
+#stop{width:32px;height:32px}
+#external,#error,#jar{margin:6px;font-size:13px;line-height:1.4}
+#error:empty{display:none}
+#error{color:#ffd4a6}
+#jar{display:block;cursor:pointer;background:#0a100ded;padding:8px;border:var(--rim);border-radius:4px}
+#jar u{color:var(--green)}
+#obj{width:1px;opacity:0}
+#jar:focus-within{outline:2px solid white}
+[hidden]{display:none!important}
+#state,dialog{padding:24px;background:#0b100ff5;color:white;border:var(--rim);border-radius:10px;line-height:1.5;max-width:min(420px,92vw)}
+#state{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0}
+#close{float:right}
+@media(max-width:1030px){.tips{display:none}}
+@media(max-width:740px){
+ header{top:max(14px,env(safe-area-inset-top))}
+ .division{display:none}
+ .brand{font-size:21px;gap:6px}
+ .fly{width:30px}
+ footer{bottom:max(14px,env(safe-area-inset-bottom));flex-direction:column;align-items:center;gap:14px}
+ .signal{justify-content:center;margin:0 0 8px}
+ .deck:has(#media:not([hidden])){position:absolute;bottom:0}
+ footer:has(#media:not([hidden])) .views{visibility:hidden}
+ strong{font-size:18px}
+ button{height:36px;width:36px}
+}
+@media(max-height:520px){
+ header{top:8px}
+ footer{flex-direction:row;bottom:8px;align-items:end}
+ .deck{width:min(320px,47vw)}
+ .deck:has(#media:not([hidden])){right:0;bottom:0;position:absolute;max-height:96dvh;overflow:auto}
+ #media{max-height:none}
+ .signal,.tips{display:none}
+ strong{font-size:16px;min-width:125px}
+}

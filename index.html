@@ -1,66 +1,87 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Basement Lab — virtual horror scene</title>
-<style>
-html,body{margin:0;height:100%;overflow:hidden;background:#07100d;color:#d7e4dc;font-family:system-ui,sans-serif}
-#ui{position:fixed;z-index:2;inset:16px auto auto 16px;width:min(330px,calc(100vw - 32px));padding:14px;background:#07100dcc;border:1px solid #718c7a66;border-radius:10px;backdrop-filter:blur(8px);box-shadow:0 10px 40px #0008}
-h1{font-size:16px;margin:0 0 8px;letter-spacing:.08em;text-transform:uppercase}
-p{font-size:12px;line-height:1.45;color:#b9c9bf}
-label{display:block;font-size:12px;margin:8px 0 4px;color:#b9c9bf}
-input,button{box-sizing:border-box;width:100%;padding:9px;border-radius:6px;border:1px solid #718c7a88;background:#101b17;color:#eaf4ed}
-button{cursor:pointer;margin-top:8px;background:#314b3a}
-#player{display:none;margin-top:10px;width:100%;aspect-ratio:16/9;border:0}
-#hint{position:fixed;right:16px;bottom:16px;color:#b9c9bf99;font-size:12px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ERTA — Bloc opératoire 07</title>
+  <meta name="theme-color" content="#101410">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2310130f'/%3E%3Cpath d='M6 7h20v4H6zm0 7h15v4H6zm0 7h20v4H6z' fill='%23c9fa78'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="./player.js"></script>
 </head>
 <body>
-<div id="ui">
-<h1>Basement Lab // virtual scene</h1>
-<p>Scène 3D fictive, sans animal réel. Clique-glisse pour regarder autour de toi. La mouche est un modèle virtuel attaché au dispositif.</p>
-<label for="yt">Lien YouTube pour l’ambiance sonore</label>
-<input id="yt" placeholder="https://www.youtube.com/watch?v=...">
-<button id="play">Afficher le lecteur</button>
-<iframe id="player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-</div>
-<div id="hint">Souris : tourner · molette : zoom</div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x07100d); scene.fog=new THREE.Fog(0x07100d,10,42);
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100); camera.position.set(8,5,10);
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement); controls.target.set(0,2,0); controls.enableDamping=true; controls.minDistance=5; controls.maxDistance=22;
-
-const mat=(c,r=0.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(24,18),mat(0x3e4840,.95)); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
-function wall(x,y,z,sx,sy,sz,c=0x5d665e){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c,.95));m.position.set(x,y,z);m.receiveShadow=true;scene.add(m)}
-wall(0,4,-8,24,8,.35); wall(-12,4,0,.35,8,16); wall(12,4,0,.35,8,16);
-for(let x=-10;x<=10;x+=2)for(let z=-6;z<=6;z+=2){const t=new THREE.Mesh(new THREE.BoxGeometry(1.9,.04,1.9),mat((x+z)%4?0x777b6e:0x5f685d));t.position.set(x,.025,z);scene.add(t)}
-const lamp=new THREE.PointLight(0xbaff91,12,16); lamp.position.set(0,7,0); lamp.castShadow=true; scene.add(lamp); scene.add(new THREE.AmbientLight(0x274233,1.2));
-const glow=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.15,32),new THREE.MeshBasicMaterial({color:0xbaff91}));glow.position.set(0,7,0);scene.add(glow);
-function box(x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c,.6,.35));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-box(0,1.35,0,4.4,.35,2.1,0x29302d); box(0,.65,0,.45,1.1,.45,0x38413b);
-for(const x of [-1.6,1.6]){const strap=box(x,1.62,0,.12,.08,1.8,0x6d4c2b);strap.rotation.z=.04}
-const trolley=box(5,1.4,-1,3.8,.22,1.8,0x46534c); box(5,.6,-1,3.4,.12,1.5,0x29332e);
-for(let i=0;i<8;i++){const tool=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.8,10),mat(0x8b9488,.3,.8));tool.position.set(3.8+(i%4)*.75,1.62,-1.45+Math.floor(i/4)*.8);tool.rotation.z=Math.PI/2;scene.add(tool)}
-function chain(x,z){for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,8,16),mat(0x3a4039,.75,.7));r.position.set(x,6.8-i*.55,z);r.rotation.y=i%2?Math.PI/2:0;scene.add(r)}}
-chain(-5,-2);chain(-4,3);chain(5,4);
-const chair=box(-5,1.3,3,1.6,2.4,1.2,0x333a36); box(-5,2.7,3,1.9,.18,1.3,0x6d4b31);
-
-// Virtual fly, clearly fictional and non-living.
-const fly=new THREE.Group(); fly.position.set(0,2.35,0); fly.rotation.z=-.1; scene.add(fly);
-const body=new THREE.Mesh(new THREE.SphereGeometry(.38,20,12),mat(0x171b18,.5,.2));body.scale.set(1,1.7,1);fly.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,10),mat(0x202620,.45,.2));head.position.y=.55;fly.add(head);
-for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),mat(0x9b3b31,.35,.1));eye.position.set(s*.22,.62,.18);fly.add(eye);const wing=new THREE.Mesh(new THREE.SphereGeometry(.38,16,8),new THREE.MeshPhysicalMaterial({color:0xa9d0c0,transparent:true,opacity:.35,roughness:.2}));wing.scale.set(1.8,.15,.65);wing.position.set(s*.38,.35,0);wing.rotation.z=s*.35;fly.add(wing)}
-for(const s of [-1,1]){const rope=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.1,8),mat(0x5e4934,.9));rope.position.set(s*.32,1.65,0);fly.add(rope)}
-const stand=box(0,1.85,0,.14,.8,.14,0x6a7269); stand.rotation.z=.1;
-const sign=new THREE.Mesh(new THREE.PlaneGeometry(4,1.2),new THREE.MeshBasicMaterial({color:0x18251e}));sign.position.set(0,4.2,-7.78);scene.add(sign);
-function animate(){requestAnimationFrame(animate);controls.update();fly.rotation.y+=.002;lamp.intensity=10+Math.sin(Date.now()*.012)*2;renderer.render(scene,camera)} animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-document.getElementById('play').onclick=()=>{const v=document.getElementById('yt').value.trim();const m=v.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);if(!m)return alert('Colle un lien YouTube valide.');const p=document.getElementById('player');p.src='https://www.youtube.com/embed/'+m[1]+'?autoplay=1';p.style.display='block'};
-</script>
-</body></html>
+  <main>
+    <canvas id="scene" aria-label="Salle d’opération 3D. Fais glisser pour tourner, défile pour zoomer."></canvas>
+    <div class="shade"></div>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" class="fly" aria-hidden="true">
+          <g fill="currentColor"><circle cx="20" cy="8" r="4"/><ellipse cx="20" cy="21" rx="4" ry="12"/>
+            <path id="wing" d="M15 13Q-4 18 3 28Q10 32 15 13M14 12L8 9 6 3l-1 7 9 4m2 8-7 12 1 4 2-5 5-9"/>
+            <use href="#wing" transform="translate(40 0) scale(-1 1)"/>
+          </g>
+        </svg>ERTA
+      </div>
+      <span class="division">Bloc opératoire <b>07</b></span>
+      <div class="actions">
+        <button id="buzz" aria-label="Ambiance sonore" title="Ambiance sonore" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>
+        </button>
+        <button id="info" aria-label="Aide" title="Aide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1"/></svg></button>
+        <button id="full" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+      </div>
+    </header>
+    <div id="state" role="status">Chargement de la salle…</div>
+    <footer>
+      <section class="views" aria-label="Caméras">
+        <div class="signal"><i></i><span id="cam">CAM 01</span><em></em><time id="clock">00:00:00</time></div>
+        <div class="row"><button id="prev" title="Caméra précédente" aria-label="Caméra précédente"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+          <strong id="view" aria-live="polite">Vue d’ensemble</strong>
+          <button id="next" title="Caméra suivante" aria-label="Caméra suivante"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <label id="jar" hidden><span id="sample">Bocal vide</span> · <u>Ouvrir un OBJ local</u><input type="file" id="obj" accept=".obj"></label>
+      </section>
+      <div class="tips"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg> Glisser pour tourner <span>·</span> Molette pour zoomer</div>
+      <section class="deck" aria-label="Lecteur YouTube">
+        <div id="media" hidden>
+          <div id="screen"></div>
+          <div class="row volume">
+            <label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="35">
+            <output for="volume">35 %</output>
+            <button type="button" id="stop" aria-label="Fermer le lecteur" title="Fermer le lecteur">×</button>
+          </div>
+          <a id="external" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a>
+        </div>
+        <p id="error" role="status"></p>
+        <form id="music" class="row">
+          <svg viewBox="0 0 28 20" aria-hidden="true"><rect fill="#ec3736" width="28" height="20" rx="5"/><path fill="white" d="M11 5v10l8-5z"/></svg>
+          <input id="link" aria-label="Lien YouTube" placeholder="Coller un lien YouTube" autocomplete="off" spellcheck="false">
+          <button id="play" title="Lire sur YouTube" aria-label="Lire la vidéo"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg></button>
+        </form>
+      </section>
+    </footer>
+    <dialog>
+      <button id="close" aria-label="Fermer">×</button>
+      <h2>Bloc opératoire 07</h2>
+      <p>Pour explorer la salle, fais glisser l’image et zoome avec la molette ou deux doigts.</p>
+      <p>Les flèches changent de caméra. Les touches 1 à 4 te ramènent au cadrage initial de chaque vue.</p>
+      <p>Le bouton d’ambiance active le grésillement de la lampe. Colle un lien YouTube et appuie sur ▶ pour lancer une vidéo intégrable.</p>
+      <p>La caméra 04 permet d’ouvrir un fichier OBJ dans le bocal. Il reste sur ton appareil.</p>
+    </dialog>
+  </main>
+  <script type="module">
+    import('./room.js').catch(error => {
+      console.error(error);
+      document.querySelector('#state').textContent = 'Chargement 3D impossible. Vérifie WebGL et la connexion, puis recharge la page.';
+    });
+  </script>
+</body>
+</html>

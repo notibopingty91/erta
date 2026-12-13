@@ -1,0 +1,4 @@
+---
+layout: null
+---
+{% for asset in site.static_files %}{% if asset.path == "/cerveau.obj" %}cerveau.obj{% endif %}{% endfor %}
