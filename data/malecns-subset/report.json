@@ -1,0 +1,84 @@
+{
+  "source": "https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/",
+  "version": "MaleCNS v1.0",
+  "neurons": 9140,
+  "compact": 7140,
+  "pairs": 260622,
+  "synapses": 5880031,
+  "groups": {
+    "auditory": {
+      "count": 114,
+      "connected": 71
+    },
+    "antenna": {
+      "count": 65,
+      "connected": 64
+    },
+    "wing": {
+      "count": 20,
+      "connected": 20
+    },
+    "leg": {
+      "count": 403,
+      "connected": 401
+    },
+    "sugar": {
+      "count": 33,
+      "connected": 33
+    },
+    "visual": {
+      "count": 185,
+      "connected": 185
+    },
+    "KC": {
+      "count": 4063,
+      "connected": 4063
+    },
+    "MBON": {
+      "count": 97,
+      "connected": 97
+    },
+    "PAM": {
+      "count": 316,
+      "connected": 316
+    },
+    "PPL1": {
+      "count": 16,
+      "connected": 16
+    },
+    "descending": {
+      "count": 1314,
+      "connected": 1314
+    },
+    "wingMotor": {
+      "count": 67,
+      "connected": 67
+    },
+    "legMotor": {
+      "count": 381,
+      "connected": 366
+    },
+    "proboscis": {
+      "count": 66,
+      "connected": 61
+    },
+    "relay": {
+      "count": 2000,
+      "connected": 2000
+    }
+  },
+  "missing": [],
+  "DNp01": 2,
+  "consensus": {
+    "acetylcholine": 6748,
+    "gaba": 1061,
+    "glutamate": 675,
+    "dopamine": 335,
+    "unclear": 287,
+    "": 25,
+    "octopamine": 7,
+    "serotonin": 2
+  },
+  "csrBytes": 559376,
+  "jsonBytes": 55001
+}

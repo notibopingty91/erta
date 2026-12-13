@@ -1,0 +1,4 @@
+Données : MaleCNS v1.0 (FlyEM, HHMI Janelia ; Cambridge Drosophila Connectomics Group, MRC LMB ; Google Research). Berg et al. 2026, Cell 189(18):5504-5526. CC BY 4.0
+https://male-cns.janelia.org/download
+https://creativecommons.org/licenses/by/4.0/
+Extraction partielle, filtrage des neurones et des paires, réindexation et compression par tools/build_subset.py.
