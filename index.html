@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basement Lab — virtual horror scene</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#07100d;color:#d7e4dc;font-family:system-ui,sans-serif}
+#ui{position:fixed;z-index:2;inset:16px auto auto 16px;width:min(330px,calc(100vw - 32px));padding:14px;background:#07100dcc;border:1px solid #718c7a66;border-radius:10px;backdrop-filter:blur(8px);box-shadow:0 10px 40px #0008}
+h1{font-size:16px;margin:0 0 8px;letter-spacing:.08em;text-transform:uppercase}
+p{font-size:12px;line-height:1.45;color:#b9c9bf}
+label{display:block;font-size:12px;margin:8px 0 4px;color:#b9c9bf}
+input,button{box-sizing:border-box;width:100%;padding:9px;border-radius:6px;border:1px solid #718c7a88;background:#101b17;color:#eaf4ed}
+button{cursor:pointer;margin-top:8px;background:#314b3a}
+#player{display:none;margin-top:10px;width:100%;aspect-ratio:16/9;border:0}
+#hint{position:fixed;right:16px;bottom:16px;color:#b9c9bf99;font-size:12px}
+</style>
+</head>
+<body>
+<div id="ui">
+<h1>Basement Lab // virtual scene</h1>
+<p>Scène 3D fictive, sans animal réel. Clique-glisse pour regarder autour de toi. La mouche est un modèle virtuel attaché au dispositif.</p>
+<label for="yt">Lien YouTube pour l’ambiance sonore</label>
+<input id="yt" placeholder="https://www.youtube.com/watch?v=...">
+<button id="play">Afficher le lecteur</button>
+<iframe id="player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+</div>
+<div id="hint">Souris : tourner · molette : zoom</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x07100d); scene.fog=new THREE.Fog(0x07100d,10,42);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100); camera.position.set(8,5,10);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement); controls.target.set(0,2,0); controls.enableDamping=true; controls.minDistance=5; controls.maxDistance=22;
+
+const mat=(c,r=0.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(24,18),mat(0x3e4840,.95)); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+function wall(x,y,z,sx,sy,sz,c=0x5d665e){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c,.95));m.position.set(x,y,z);m.receiveShadow=true;scene.add(m)}
+wall(0,4,-8,24,8,.35); wall(-12,4,0,.35,8,16); wall(12,4,0,.35,8,16);
+for(let x=-10;x<=10;x+=2)for(let z=-6;z<=6;z+=2){const t=new THREE.Mesh(new THREE.BoxGeometry(1.9,.04,1.9),mat((x+z)%4?0x777b6e:0x5f685d));t.position.set(x,.025,z);scene.add(t)}
+const lamp=new THREE.PointLight(0xbaff91,12,16); lamp.position.set(0,7,0); lamp.castShadow=true; scene.add(lamp); scene.add(new THREE.AmbientLight(0x274233,1.2));
+const glow=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.15,32),new THREE.MeshBasicMaterial({color:0xbaff91}));glow.position.set(0,7,0);scene.add(glow);
+function box(x,y,z,sx,sy,sz,c){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c,.6,.35));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+box(0,1.35,0,4.4,.35,2.1,0x29302d); box(0,.65,0,.45,1.1,.45,0x38413b);
+for(const x of [-1.6,1.6]){const strap=box(x,1.62,0,.12,.08,1.8,0x6d4c2b);strap.rotation.z=.04}
+const trolley=box(5,1.4,-1,3.8,.22,1.8,0x46534c); box(5,.6,-1,3.4,.12,1.5,0x29332e);
+for(let i=0;i<8;i++){const tool=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.8,10),mat(0x8b9488,.3,.8));tool.position.set(3.8+(i%4)*.75,1.62,-1.45+Math.floor(i/4)*.8);tool.rotation.z=Math.PI/2;scene.add(tool)}
+function chain(x,z){for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,8,16),mat(0x3a4039,.75,.7));r.position.set(x,6.8-i*.55,z);r.rotation.y=i%2?Math.PI/2:0;scene.add(r)}}
+chain(-5,-2);chain(-4,3);chain(5,4);
+const chair=box(-5,1.3,3,1.6,2.4,1.2,0x333a36); box(-5,2.7,3,1.9,.18,1.3,0x6d4b31);
+
+// Virtual fly, clearly fictional and non-living.
+const fly=new THREE.Group(); fly.position.set(0,2.35,0); fly.rotation.z=-.1; scene.add(fly);
+const body=new THREE.Mesh(new THREE.SphereGeometry(.38,20,12),mat(0x171b18,.5,.2));body.scale.set(1,1.7,1);fly.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,10),mat(0x202620,.45,.2));head.position.y=.55;fly.add(head);
+for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),mat(0x9b3b31,.35,.1));eye.position.set(s*.22,.62,.18);fly.add(eye);const wing=new THREE.Mesh(new THREE.SphereGeometry(.38,16,8),new THREE.MeshPhysicalMaterial({color:0xa9d0c0,transparent:true,opacity:.35,roughness:.2}));wing.scale.set(1.8,.15,.65);wing.position.set(s*.38,.35,0);wing.rotation.z=s*.35;fly.add(wing)}
+for(const s of [-1,1]){const rope=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.1,8),mat(0x5e4934,.9));rope.position.set(s*.32,1.65,0);fly.add(rope)}
+const stand=box(0,1.85,0,.14,.8,.14,0x6a7269); stand.rotation.z=.1;
+const sign=new THREE.Mesh(new THREE.PlaneGeometry(4,1.2),new THREE.MeshBasicMaterial({color:0x18251e}));sign.position.set(0,4.2,-7.78);scene.add(sign);
+function animate(){requestAnimationFrame(animate);controls.update();fly.rotation.y+=.002;lamp.intensity=10+Math.sin(Date.now()*.012)*2;renderer.render(scene,camera)} animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.getElementById('play').onclick=()=>{const v=document.getElementById('yt').value.trim();const m=v.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);if(!m)return alert('Colle un lien YouTube valide.');const p=document.getElementById('player');p.src='https://www.youtube.com/embed/'+m[1]+'?autoplay=1';p.style.display='block'};
+</script>
+</body></html>
