@@ -26,10 +26,12 @@ export class Activity extends Fallback {
         if(this.worker!==worker)return;
         if(m.type==='failed')return failed(m.error);
         if(m.type==='ready'){this.n=m.n;this.max=m.max}
+        if(m.type==='punishment')this.threat=performance.now()+1200;
         if(m.type==='sugar')this.fed=performance.now()+1650;
         if(m.type==='sample'){
           this.events=this.events.filter(([at])=>at>m.now-3000).concat(m.events);
           const previous=this.sample;
+          this.labSample?.(m);
           this.sample=m;this.n=m.n;
           if(m.giant>0){this.jerk=Math.max(this.jerk,clamp(Math.sqrt(m.giant)/3));this.takeoff=true}
           if(!previous?.result&&m.result){
@@ -71,7 +73,7 @@ export class Activity extends Fallback {
       this.lastInput=t;
       this.worker.postMessage({type:'input',input:{
         audio:clamp(.65*sound.level+.36*sound.bass+.55*sound.peak),
-        visual:this.lowered,free:this.free,dust:this.motion.dust>.8,drug:calm-alert
+        visual:Math.max(this.optic||0,this.lowered?15:0),free:this.free,dust:this.motion.dust>.8,drug:calm-alert
       }});
     }
     if(r){
@@ -90,7 +92,7 @@ export class Activity extends Fallback {
     this.phase+=dt*(2.62+13*a[3]+this.air*9);
     const m=this.motion;
     if(!this.free)m.reset();
-    else if(r)m.step(dt,{...r,giant:this.takeoff,loom:this.loom,
+    else if(r)m.step(dt,{...r,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
       goal:this.drop>.1||r.result?.index>0?{x:1,z:.48}:this.odourGoal});
     this.takeoff=false;
     this.air=follow(this.air,m.air?1:0,8);

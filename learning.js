@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const names=['A · Pulsations graves','B · Tonalité médium','C · Train d’impulsions',
-  'D · Antenne','E · Aile','F · Patte'];
+  'D · Antenne','E · Aile','F · Patte','G · DM1','H · VA2'];
 let context;
 function unlock(){
   if(!globalThis.AudioContext)return;
@@ -22,6 +22,7 @@ function synth(id){
   }
 }
 export function learning(state){
+  state.unlock=unlock;
   let selected=0;
   state.mode='Auto';
   try{state.limit=Number(localStorage.getItem('stableK'))||164606;
@@ -43,6 +44,7 @@ export function learning(state){
     }
   }
   function notify(m){
+    state.labMessage?.(m);
     switch(m.type){
       case 'progress':$('loading').value=m.value;$('loading').hidden=m.value===1;return;
       case 'warning':state.mode='Léger';$('loading').title=m.error;break;
@@ -62,7 +64,7 @@ export function learning(state){
         $('score').textContent=names[m.id][0]+' · Attraction '+m.index.toFixed(2)+' Hz';
         $('score').title='MBON + '+m.plus.toFixed(2)+' Hz / MBON − '+m.minus.toFixed(2)+' Hz';break;
       case 'sugar':set('Sucre · '+(state.training?'Entraînement en cours':'Goutte déposée'));break;
-      case 'done':state.training=false;set('5 associations · Teste sans sucre');break;
+      case 'done':state.training=false;set('Fin · Teste sans sucre');break;
     }
     refresh();
   }

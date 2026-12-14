@@ -1,3 +1,4 @@
+import {scents} from './furniture.js';
 import {learning} from './learning.js';
 import * as T from 'three';
 import {Activity,effects} from './activity.js';
@@ -144,7 +145,7 @@ export function game(camera,fly,items,graph) {
     if(e.pointerType==='touch') interact(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
     else capture();
   };
-  const targets=[...items,fly.body,fly.phones,graph];
+  const targets=[...items,fly.body,fly.phones,graph,...scents];
   let part=3;
   function hit(x,y){
     ray.setFromCamera({x,y},camera);
@@ -164,6 +165,15 @@ export function game(camera,fly,items,graph) {
   }
   function interact(x,y){
     const target=hit(x,y);
+    if(target>=5){
+      const jar=scents[target-5],lid=jar.userData.lid;
+      if(!jar.userData.open){
+        jar.userData.open=true;lid.position.y+=.12;state.smell(target+1);
+        tip(target===5?'DM1':'VA2');
+        setTimeout(()=>{lid.position.y-=.12;jar.userData.open=false},3000);
+      }
+      return;
+    }
     if(target===2&&state.free&&state.held===-1)return $('#release').click();
     if(target===2||target===3)return touch(part);
     if(target>=0)$('#'+['calm','sens','touch','touch','show-scope'][target]).click();
@@ -223,7 +233,7 @@ export function game(camera,fly,items,graph) {
     next=now+.07;
     const held=state.held, name=held===-1?'Toucher':'Injecter';
     const target=locked()?hit(0,0):-1;
-    setText('#prompt',target<0?'':['Calmant','Sensibilisant',name,name,'Moniteur'][target]);
+    setText('#prompt',target<0?'':['Calmant','Sensibilisant',name,name,'Moniteur','Bocal DM1','Bocal VA2'][target]);
     setText('#touch span',name);
     const status=!state.free?'Attachée':state.motion?.mode||'Libre';
     setText('#condition',status+(state.speakers?' · Enceintes':' · Casque'));

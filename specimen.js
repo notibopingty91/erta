@@ -154,6 +154,13 @@ export function specimen(table) {
   ball(mouth,paint(0x714338),.31,-.15,0,.05,.039,.046);
   const drop=ball(g,paint(0xffcf65,.13,.09,{emissive:0xcf6900,emissiveIntensity:.75}),
     .99,.22,.295,.073,.087,.073);
+  const grains=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xf2e5ad,size:.021}));
+  const dust=[];
+  for(let i=0;i<80;i++){
+    const a=2.4*i,b=(i%11)/11;
+    dust.push(.08+.365*b*Math.cos(a),.475+.337*Math.sqrt(1-b*b),.33*b*Math.sin(a));
+  }
+  grains.geometry.setAttribute('position',new T.Float32BufferAttribute(dust,3));g.add(grains);
   movable(perch);
   phones.position.copy(head.position);
   const remoteLead=group(perch);
@@ -168,6 +175,7 @@ export function specimen(table) {
     const {flight,angle,channels,jerk,sleep,phase,open,headset,watch}=state;
     const [hearing,vision,touch,motion,awake]=channels;
     const flying=state.air, wingDrive=state.wing??motion, legDrive=state.leg??motion;
+    grains.geometry.setDrawRange(0,Math.floor(80*(state.motion?.dust||0)));
     const seek=state.reach||0;
     drop.visible=state.drop>.035;
     drop.scale.set(.073,.087,.073).multiplyScalar(Math.max(.001,state.drop||0));
@@ -188,6 +196,7 @@ export function specimen(table) {
       const sign=i===0?-1:1;
       wings[i].rotation.z=-.2+.49*sleep-.17*wingDrive;
       wings[i].rotation.x=sign*(.205+Math.sin(phase*4.3)*(.028+wingDrive*.54+flying*.55));
+      if(i===1&&state.sample?.song&&state.sample.wing>0)wings[i].rotation.x=1.5;
       feelers[i].rotation.z=Math.sin(phase*3+i)*(.057+awake*.255+touch*.35)-.31*sleep;
       feelers[i].rotation.y=sign*.14*Math.sin(phase);
       straps[i].rotation.x=-1.52*open;

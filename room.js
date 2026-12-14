@@ -1,3 +1,5 @@
+import {retina} from './vision.js';
+import {instruments} from './lab.js';
 import * as T from 'three';
 import { game } from './game.js';
 import { projection } from './projector.js';
@@ -79,6 +81,8 @@ camera.rotation.order='YXZ';
 camera.lookAt(.17,1.57,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
+instruments(state,canvas);
+const eyes=retina(renderer,scene,fly,state);
 let saved=null;
 $('#follow').onclick=()=>{
   if(saved){camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);saved=null}
@@ -140,7 +144,13 @@ function render(now){
   }
   lightBrain(state.channels);
   fly.animate(state);
-  if(saved){
+  if(state.cinema){
+    const t=elapsed*.32;
+    const target=[new T.Vector3(state.motion.x,state.motion.y+.3,state.motion.z),
+      new T.Vector3(-1.98,1.95,-.51),new T.Vector3(-3.39,1.7,-3.46)][Math.floor(elapsed/8)%3];
+    camera.position.lerp(target.clone().add(new T.Vector3(.82*Math.sin(t),.4,1.85)),1-Math.exp(-dt*1.6));
+    camera.lookAt(target);
+  }else if(saved){
     const {x,y,z,yaw}=state.motion;
     camera.position.lerp(new T.Vector3(x-1.6*Math.cos(yaw),y+1,z+1.6*Math.sin(yaw))
       .clamp(new T.Vector3(-4.9,.2,-4),new T.Vector3(4.9,4.4,4)),1-Math.exp(-dt*5));
@@ -150,7 +160,7 @@ function render(now){
   const vibration=state.shake*Math.sin(elapsed*43);
   for(const cone of cones)cone.position.z=.287+.062*vibration;
   if(!reduced){
-    dust.rotation.y=elapsed*.016;
+    dust.rotation.y+=dt*(.016+state.channels[4]*.07);
     dust.position.x=.067*vibration;
     dust.position.y=.12*Math.sin(elapsed*.44)+.052*vibration;
     fixture.rotation.z=.21+vibration*.039;
@@ -159,7 +169,9 @@ function render(now){
     lamp.intensity=37*pulse+vibration*2;
     lampFill.intensity=3.3*pulse;
   }
+  eyes(elapsed);
   renderer.render(scene,camera);
+  if(state.photo){state.photo();state.photo=null}
   frames++;
   if(now-measured>=2000){
     const fps=frames*1000/(now-measured);

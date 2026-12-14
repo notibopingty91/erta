@@ -48,6 +48,12 @@ export class Circuit {
     for(const type of ['DNp01','DNa02','MDN','pIP10'])
       groups[type]=groups.descending.filter(i=>get('type',i)===type);
     for(const side of ['L','R'])groups[side]=[...groups.legMotor,...groups.DNa02].filter(i=>get('somaSide',i)===side);
+    for(const key of ['ORN_DM1','ORN_VA2','DM1_lPN','VA2_adPN'])groups[key]=[];
+    for(let i=0;i<n;i++){
+      const type=get('type',i);
+      if(['ORN_DM1','ORN_VA2','DM1_lPN','VA2_adPN'].includes(type))groups[type].push(i);
+    }
+    this.silent=new Uint8Array(n);this.forced=[];
     groups.touch=[...groups.antenna,...groups.leg,...groups.wing];
     groups.motor=[...groups.wingMotor,...groups.legMotor,...groups.proboscis];
     // No direct sensory -> KC edges here. Disjoint deterministic 6.25% patterns.
@@ -57,7 +63,7 @@ export class Circuit {
     this.gain=new Float32Array(to.length).fill(1);
     // Compartment proxy: direct DAN -> MBON targets, PAM-dominant by synapse count.
     const balance=new Int32Array(n);
-    this.targets=new Map();
+    this.targets=new Map();this.aversive=new Map();
     for(const i of [...groups.PAM,...groups.PPL1]){
       if(get('consensus_nt',i)!=='dopamine')continue;
       const pam=get('role',i)==='PAM', targets=[];
@@ -65,13 +71,14 @@ export class Circuit {
         const b=to[j];
         if(b>=n||get('role',b)!=='MBON')continue;
         balance[b]+=(pam?1:-1)*net.weights[j];
-        if(pam)targets.push(b);
+        targets.push(b);
       }
-      if(pam)this.targets.set(i,targets);
+      (pam?this.targets:this.aversive).set(i,targets);
     }
     const source=[],edge=[];
     for(const i of groups.KC)for(let j=ptr[i];j<ptr[i+1];j++)
-      if(balance[to[j]]>0){source.push(i);edge.push(j)}
+      if(balance[to[j]]!==0){source.push(i);edge.push(j)}
+    this.balance=balance;
     this.source=Uint32Array.from(source);this.edge=Uint32Array.from(edge);
     this.spikes=new Uint32Array(n);
     this.v=new Float32Array(n);
@@ -110,20 +117,31 @@ export class Circuit {
     }
     this.n=n;
   }
+  perturb(type,action){
+    this.silent.fill(0);this.forced=[];
+    if(!type)return 0;
+    let count=0;
+    for(let i=0;i<this.n;i++)if(this.net.get('type',i)===type||this.net.get('role',i)===type){
+      if(action==='force')this.forced.push(i);else this.silent[i]=1;
+      count++;
+    }
+    return count;
+  }
   clear(){
     this.gain.fill(1);
     this.last.fill(-1e8);
     this.trial=null;
-    this.sugarEnd=0;
+    this.sugarEnd=0;this.punishing=false;
     this.mod.fill(0);
     this.result=null;
   }
   stimulate(id){
-    if(!this.patterns[id])throw Error('Stimulus inconnu');
+    if(!this.patterns[id]&&id!==6&&id!==7)throw Error('Stimulus inconnu');
     this.trial={id,start:this.now,plus:0,minus:0,rewarded:false};
     this.result=null;
   }
-  reward(){
+  reward(punish=false){
+    this.punishing=punish;
     this.sugarEnd=this.now+350;
     this.mod.fill(0);
   }
@@ -131,20 +149,27 @@ export class Circuit {
     const {edge,source,net:{to}}=this;
     const trial=this.trial, age=trial?this.now-trial.start:Infinity;
     if(this.now<this.sugarEnd && trial && this.sugarEnd-350>trial.start && !trial.rewarded && age>0 && age<3000){
-      for(const [i,targets] of this.targets)if(this.last[i]>=this.sugarEnd-350)
+      for(const [i,targets] of (this.punishing?this.aversive:this.targets))if(this.last[i]>=this.sugarEnd-350)
         for(const target of targets)this.mod[target]=1;
       if(this.mod.some(Boolean)){
-        for(let k=0,i,j,b;k<edge.length&&(i=source[k],j=edge[k],b=to[j],true);k++)
-          if(this.mod[b]&&this.last[i]>=trial.start&&this.now-this.last[i]<=2500)this.gain[j]*=.56;
+        for(let k=0;k<edge.length;k++){
+          const i=source[k],j=edge[k],b=to[j];
+          if(this.last[i]<trial.start||this.now-this.last[i]>2500)continue;
+          if((this.balance[b]<0)===this.punishing){
+            if(this.mod[b])this.gain[j]*=.56;
+          }else this.gain[j]+=(1-this.gain[j])*.55;
+        }
         trial.rewarded=true;
       }
     }
     if(age>=3000&&trial){
-      if(!trial.rewarded)for(let k=0,i,j,b;k<edge.length&&(i=source[k],j=edge[k],b=to[j],true);k++)
-        if(this.last[i]>=trial.start)this.gain[j]+=(1-this.gain[j])*.36;
+      if(!trial.rewarded)for(let k=0;k<edge.length;k++){
+        const j=edge[k];
+        if(this.last[source[k]]>=trial.start)this.gain[j]+=(1-this.gain[j])*.36;
+      }
       this.trial=null;
     }
-    if(this.now%1000===0)for(let k=0,i,j,b;k<edge.length&&(i=source[k],j=edge[k],b=to[j],true);k++)
+    if(this.now%1000===0)for(const j of edge)
       this.gain[j]+=(1-this.gain[j])*(1-Math.exp(-1/1800));
   }
   wake(i){
@@ -166,16 +191,22 @@ export class Circuit {
     const feed=(group,hz,t=now)=>{
       if(!hz)return;
       const period=Math.max(2,Math.round(1000/hz));
-      for(const i of group)if((t+hash(i))%period===0)this.excite(i);
+      for(const i of group)if(i<this.n&&(t+hash(i))%period===0)this.excite(i);
     };
     if(input.audio>0)feed(r.auditory,Math.ceil(150*input.audio));
     if(input.visual)feed(r.visual,input.visual===true?45:input.visual);
     if(input.free&&now%8500<3200)feed(r.legMotor,8);
     if(input.dust)feed(r.antenna,20);
-    if(now<this.sugarEnd){feed(r.sugar,110);feed(r.PAM,65)}
+    if(now<this.sugarEnd){
+      if(this.punishing)feed(r.PPL1,85);
+      else {feed(r.sugar,110);feed(r.PAM,65)}
+    }
+    if(this.forced.length)feed(this.forced,100);
+    if(now<this.songEnd)feed(r.pIP10,120);
     if(!trial)return;
     const t=now-trial.start,id=trial.id;
     if(t>=800)return;
+    if(id>=6){feed(id===6?r.ORN_DM1:r.ORN_VA2,140,t);return}
     if(id<3){
       const on=id===1||(id===0?t%250<120:t%90<35);
       if(on)feed(r.auditory,id===1?80:150,t);
@@ -189,7 +220,7 @@ export class Circuit {
     const events=[];
     spikes.fill(0);
     for(let end=this.now+ms;this.now<end;this.now++){
-      if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual)
+      if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual||this.input.free||this.forced.length||this.now<this.songEnd)
         this.activeUntil=this.now+500;
       if(this.now>this.activeUntil){
         if(this.now%10===0)this.plasticity();
@@ -201,7 +232,8 @@ export class Circuit {
       for(let q=0;q<count[slot];q++){
         const i=ring[base+q];
         if(i>=n||!sign[i])continue;
-        const scale=sign[i]*unit*(i>=9140?.25:1)*(sign[i]<0?inhibition:1);
+        // Additional recurrent inputs otherwise saturate the KC population after reward.
+        const scale=sign[i]*unit*(i>=9140 ? .25 : 1)*(sign[i]<0?inhibition:1);
         for(let j=ptr[i];j<ptr[i+1];j++){
           const b=to[j];
           if(b>=n)break;
@@ -213,6 +245,7 @@ export class Circuit {
       let kept=0;
       for(let q=0;q<this.used;q++){
         const i=active[q];
+        if(this.silent[i]){v[i]=g[i]=live[i]=0;continue}
         if(step<until[i]){active[kept++]=i;continue}
         v[i]=v[i]*vm+g[i]*driveGain;
         g[i]*=gm;
@@ -243,7 +276,7 @@ export class Circuit {
     const rate=group=>total(group)*1000/ms/group.length;
     const hz=[r.auditory,r.visual,r.touch,r.motor].map(rate);
     hz.push(spikes.reduce((a,b)=>a+b,0)*1000/ms/n);
-    return {hz,events,dn:total(r.descending),giant:total(r.DNp01),touch:rate(r.touch),
+    return {hz,events,song:this.now<this.songEnd&&total(r.pIP10)>0,olf:[total(r.ORN_DM1)+total(r.ORN_VA2),total(r.DM1_lPN)+total(r.VA2_adPN),total(r.KC)],dn:total(r.descending),giant:total(r.DNp01),touch:rate(r.touch),
       turn:r.L.length&&r.R.length?(rate(r.L)-rate(r.R))*.1:0,back:total(r.MDN)>0,wing:rate(r.wingMotor),leg:rate(r.legMotor),
       mouth:rate(r.proboscis),result:this.result};
   }

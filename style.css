@@ -172,3 +172,15 @@ dialog{max-height:90dvh}
  #readout{top:137px;width:min(420px,92vw);max-width:92vw}
  #neural .live{font-size:11px}
 }
+
+#instruments{position:absolute;right:var(--edge);top:76px;width:min(357px,94vw);max-height:calc(100dvh - 90px);overflow:auto;background:#08110ef7;border:var(--rim);border-radius:11px;padding:13px;z-index:6;font:13px/1.5 monospace;color:#e5f5ec}
+#instruments .row{flex-wrap:wrap;gap:4px;justify-content:space-between}
+#instruments button{font:12px Arial;height:29px;padding:0 7px;margin:3px 0}
+#instruments summary{cursor:pointer;color:var(--green);padding:9px 0;border-top:var(--rim)}
+#instruments canvas{width:100%;background:#10241d;display:block;margin-top:6px}
+#instruments input{max-width:100%;accent-color:var(--green)}
+#instruments output,#instruments small{display:block;color:#a8ceba;margin:6px 0;overflow-wrap:anywhere}
+#loading{width:64px;accent-color:var(--green)}
+#neural>.row{gap:6px}
+#neural .live{max-width:94vw;white-space:normal}
+#facets{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);pointer-events:none;width:min(405px,60vw);border-radius:45%}

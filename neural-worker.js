@@ -57,9 +57,9 @@ function stimulate(id){
   c.stimulate(id);
   postMessage({type:'cue',id,step:train?.step});
 }
-function reward(){
-  c.reward();
-  postMessage({type:'sugar'});
+function reward(negative=false){
+  c.reward(negative);
+  postMessage({type:negative?'punishment':'sugar'});
 }
 function adapt(fps,lag=false){
   const t=performance.now();
@@ -83,11 +83,19 @@ function pump(){
   deadline+=50;
   if(train){
     const age=c.now-train.start;
-    if(age%10000===0){train.step++;stimulate(train.id)}
-    if(age%10000===2000)reward();
-    if(age>=43000){train=null;postMessage({type:'done'})}
+    if(age%10000===0){train.step++;stimulate(train.steps?.[train.step-1]?.[0]??train.id)}
+    if(age%10000===2000){
+      const val=train.steps?.[train.step-1]?.[1]??1;
+      if(val)reward(val<0);
+    }
+    if(age>=(train.steps?.length??5)*10000-7000){train=null;postMessage({type:'done'})}
   }
   const r=c.advance(50);
+  if(c.inspect){
+    const fired=[];
+    for(let i=0;i<c.n;i++)if(c.spikes[i])fired.push(i,c.spikes[i]);
+    r.fired=Uint32Array.from(fired);
+  }
   const top=[];
   for(let i=0;i<c.n;i++){
     if(!c.spikes[i]||top.length===3&&c.spikes[i]<=c.spikes[top[2]])continue;
@@ -116,7 +124,29 @@ onmessage=({data:m})=>{
   }
   if(m.type==='frame'){eligible=m.valid;if(c)adapt(m.fps);return}
   if(!c)return;
+  const {ptr,to,get,weights,columns}=c.net;
+  const note=text=>postMessage({type:'note',text});
   switch(m.type){
+    case 'inspect':
+      c.inspect=m.id;
+      if(m.id)postMessage({type:'atlas',xyz:columns.xyz,ids:columns.bodyId,
+        regions:Array.from({length:c.net.n},(_,i)=>get('superclass',i)),types:Array.from({length:c.net.n},(_,i)=>get('type',i)),sides:Array.from({length:c.net.n},(_,i)=>get('somaSide',i))});
+      break;
+    case 'cell':{
+      const i=m.id,partners=[];
+      for(let j=ptr[i];j<ptr[i+1]&&to[j]<c.n;j++)partners.push(j);
+      const best=partners.sort((a,b)=>weights[b]-weights[a]).slice(0,4);
+      note([get('type',i)||'Sans type',get('bodyId',i),get('consensus_nt',i)||'NT inconnu',
+        ...best.map(j=>'→ '+(get('type',to[j])||get('bodyId',to[j]))+' ×'+weights[j])].join(' · '));break;
+    }
+    case 'memory':postMessage({type:'memory',data:Array.from(c.edge,j=>c.gain[j]),id:m.id});break;
+    case 'restore':
+      if(!Array.isArray(m.id)||m.id.length!==c.edge.length||!m.id.every(x=>Number.isFinite(x)&&x>=0&&x<=1))return note('Mémoire incompatible');
+      train=null;c.clear();c.edge.forEach((j,k)=>c.gain[j]=m.id[k]);postMessage({type:'done'});note('Mémoire restaurée');break;
+    case 'perturb':note(c.perturb(m.id.type,m.id.action)+' neurones ciblés');break;
+    case 'song':c.songEnd=c.now+1800;break;
+    case 'punish':reward(true);break;
+    case 'protocol':train={steps:m.id,start:c.now,step:0};break;
     case 'input':c.input=m.input;break;
     case 'clear':train=null;c.clear();break;
     case 'train':train={id:m.id,start:c.now,step:0};break;

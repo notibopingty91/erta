@@ -78,6 +78,7 @@ export function chair(world){
   box(g,rubber,0,1.14,-.27,1.115,.169,.065);
 }
 
+export const scents=[];
 export function shelves(world) {
   const g=group(world,-3.39,0,-3.46);
   g.rotation.y=.145;
@@ -90,12 +91,14 @@ export function shelves(world) {
     box(g,enamel,0,y,0,2.63,.067,.71);
     for(let i=-3;i<=3;i++){
       const jar=group(g,i*.365,y+.034,rnd()*.18-.092);
+      if(row===2&&(i===1||i===-1)){movable(jar);scents.push(jar)}
       const h=.29+rnd()*.263,r=.112+rnd()*.061;
       cyl(jar,glass,0,h*.5,0,r,h);
       cyl(jar,fluids[Math.floor(rnd()*4)],0,h*.39,0,r*.946,h*.753);
       cyl(jar,iron,0,h,0,r*.94,.056);
       ring(jar,silver,0,h-.031,0,r*.91,.009).rotation.x=pi/2;
       if(rnd()<.62)box(jar,porcelain,0,h*.415,r*.957,r*1.19,.087,.015);
+      if(scents.includes(jar)){movable(jar);jar.userData.lid=jar.children[2]}
     }
   }
 }
