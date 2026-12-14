@@ -1,8 +1,8 @@
 // Shiu et al., Nature 2024, doi:10.1038/s41586-024-07763-9, Methods
 // and philshiu/Drosophila_brain_model/model.py. mV relative to -52, time in ms.
-// Euler dt 0.2 ms, tau_m 20, tau_g 5, threshold -45, reset -52,
-// refractory 2.2, transmission delay 1.8, 0.275 mV per anatomical synapse.
-const dt=.2, delay=9, unit=.275, external=250*unit;
+// Exact decay, dt 1 ms, tau_m 20, tau_g 5, threshold -45, reset -52,
+// refractory and transmission delay rounded to 2 ms, 0.275 mV per anatomical synapse.
+const vm=Math.exp(-1/20), gm=Math.exp(-1/5), driveGain=(vm-gm)/3, delay=2, unit=.275, external=250*unit;
 const polarity={acetylcholine:1,gaba:-1,glutamate:-1};
 // Aso et al. eLife 2014, doi:10.7554/eLife.04580, figs 2–5.
 // Approximation from driver ensembles MB112C/077B vs MB011B/434B.
@@ -52,14 +52,22 @@ export class Circuit {
       }
       if(pam)this.targets.set(i,targets);
     }
-    this.edges=[];
+    const source=[],edge=[];
     for(const i of groups.KC)for(let j=ptr[i];j<ptr[i+1];j++)
-      if(balance[to[j]]>0)this.edges.push([i,j,to[j]]);
+      if(balance[to[j]]>0){source.push(i);edge.push(j)}
+    this.source=Uint32Array.from(source);this.edge=Uint32Array.from(edge);
     this.spikes=new Uint32Array(n);
     this.v=new Float32Array(n);
     this.g=new Float32Array(n);
     this.until=new Int32Array(n);
-    this.ring=Array.from({length:delay},()=>[]);
+    this.ring=new Uint32Array(n*delay);
+    this.count=new Uint32Array(delay);
+    this.active=new Uint32Array(n);
+    this.live=new Uint8Array(n);
+    this.used=0;
+    this.valence=new Uint8Array(n);
+    for(const i of groups.plus)this.valence[i]=1;
+    for(const i of groups.minus)this.valence[i]=2;
     this.last=new Int32Array(n).fill(-1e8);
     this.mod=new Uint8Array(n);
     this.now=0;
@@ -85,23 +93,31 @@ export class Circuit {
     this.mod.fill(0);
   }
   plasticity(){
+    const {edge,source,net:{to}}=this;
     const trial=this.trial, age=trial?this.now-trial.start:Infinity;
     if(this.now<this.sugarEnd && trial && this.sugarEnd-350>trial.start && !trial.rewarded && age>0 && age<3000){
       for(const [i,targets] of this.targets)if(this.last[i]>=this.sugarEnd-350)
         for(const target of targets)this.mod[target]=1;
       if(this.mod.some(Boolean)){
-        for(const [i,j,b] of this.edges)
+        for(let k=0,i,j,b;k<edge.length&&(i=source[k],j=edge[k],b=to[j],true);k++)
           if(this.mod[b]&&this.last[i]>=trial.start&&this.now-this.last[i]<=2500)this.gain[j]*=.56;
         trial.rewarded=true;
       }
     }
     if(age>=3000&&trial){
-      if(!trial.rewarded)for(const [i,j] of this.edges)
+      if(!trial.rewarded)for(let k=0,i,j,b;k<edge.length&&(i=source[k],j=edge[k],b=to[j],true);k++)
         if(this.last[i]>=trial.start)this.gain[j]+=(1-this.gain[j])*.36;
       this.trial=null;
     }
-    if(this.now%1000===0)for(const [,j] of this.edges)
+    if(this.now%1000===0)for(let k=0,i,j,b;k<edge.length&&(i=source[k],j=edge[k],b=to[j],true);k++)
       this.gain[j]+=(1-this.gain[j])*(1-Math.exp(-1/1800));
+  }
+  excite(i){
+    if(!this.live[i]){
+      this.live[i]=1;
+      this.active[this.used++]=i;
+    }
+    this.g[i]+=external;
   }
   drive(){
     const {groups:r,input,now,trial}=this;
@@ -109,7 +125,7 @@ export class Circuit {
     const feed=(group,hz,t=now)=>{
       if(!hz)return;
       const period=Math.max(2,Math.round(1000/hz));
-      for(const i of group)if((t+hash(i))%period===0)this.g[i]+=external;
+      for(const i of group)if((t+hash(i))%period===0)this.excite(i);
     };
     if(input.audio>0)feed(r.auditory,Math.ceil(150*input.audio));
     if(input.visual)feed(r.visual,45);
@@ -121,7 +137,7 @@ export class Circuit {
       const on=id===1||(id===0?t%250<120:t%90<35);
       if(on)feed(r.auditory,id===1?80:150,t);
     }else if(t<350)feed([r.antenna,r.wing,r.leg][id-3],140,t);
-    if(t%50===0)for(const i of this.patterns[id])this.g[i]+=external;
+    if(t%50===0)for(const i of this.patterns[id])this.excite(i);
   }
   advance(ms){
     const {ptr,to,weights}=this.net;
@@ -137,31 +153,42 @@ export class Circuit {
         continue;
       }
       this.drive();
-      for(let step=this.now*5;step<this.now*5+5;step++){
-        const due=ring[step%delay];
-        for(const i of due){
-          const scale=sign[i]*unit*(sign[i]<0?inhibition:1);
-          if(!scale)continue;
-          for(let j=ptr[i];j<ptr[i+1];j++)if(to[j]<n)
-            g[to[j]]+=scale*weights[j]*gain[j];
-        }
-        due.length=0;
-        for(let i=0;i<n;i++){
-          if(step<until[i]||(!g[i]&&!v[i]))continue;
-          v[i]+=(g[i]-v[i])*dt/20;
-          g[i]*=1-dt/5;
-          if(v[i]>threshold){
-            v[i]=g[i]=0;until[i]=step+11;
-            this.activeUntil=this.now+500;due.push(i);spikes[i]++;last[i]=this.now;
-            if(events.length<300)events.push([this.now,i]);
-            const trial=this.trial;
-            if(trial&&this.now-trial.start<800){
-              if(r.plus.includes(i))trial.plus++;
-              if(r.minus.includes(i))trial.minus++;
-            }
-          }else if(Math.abs(v[i])+Math.abs(g[i])<1e-6)v[i]=g[i]=0;
+      const step=this.now,slot=step%delay, base=slot*v.length;
+      const {active,live,count,valence}=this;
+      for(let q=0;q<count[slot];q++){
+        const i=ring[base+q];
+        if(i>=n||!sign[i])continue;
+        const scale=sign[i]*unit*(sign[i]<0?inhibition:1);
+        for(let j=ptr[i];j<ptr[i+1];j++){
+          const b=to[j];
+          if(b>=n)break;
+          if(!live[b]){live[b]=1;active[this.used++]=b}
+          g[b]+=scale*weights[j]*gain[j];
         }
       }
+      count[slot]=0;
+      let kept=0;
+      for(let q=0;q<this.used;q++){
+        const i=active[q];
+        if(step<until[i]){active[kept++]=i;continue}
+        v[i]=v[i]*vm+g[i]*driveGain;
+        g[i]*=gm;
+        if(v[i]>threshold){
+          v[i]=g[i]=0;until[i]=step+2;live[i]=0;
+          this.activeUntil=step+500;
+          ring[base+count[slot]++]=i;
+          spikes[i]++;last[i]=step;
+          if(events.length<300)events.push([step,i]);
+          const trial=this.trial;
+          if(trial&&step-trial.start<800){
+            if(valence[i]===1)trial.plus++;
+            if(valence[i]===2)trial.minus++;
+          }
+        }else if(Math.abs(v[i])+Math.abs(g[i])<1e-5){
+          live[i]=0;v[i]=g[i]=0;
+        }else active[kept++]=i;
+      }
+      this.used=kept;
       const trial=this.trial;
       if(trial&&this.now-trial.start===799){
         const plus=trial.plus/r.plus.length/.8, minus=trial.minus/r.minus.length/.8;

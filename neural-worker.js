@@ -41,8 +41,13 @@ function pump(){
   }
   const r=c.advance(50);
   const top=[];
-  for(let i=0;i<c.n;i++)if(c.spikes[i])top.push(i);
-  top.sort((a,b)=>c.spikes[b]-c.spikes[a]);
+  for(let i=0;i<c.n;i++){
+    if(!c.spikes[i]||top.length===3&&c.spikes[i]<=c.spikes[top[2]])continue;
+    let j=top.length;
+    while(j&&c.spikes[top[j-1]]<c.spikes[i])j--;
+    top.splice(j,0,i);
+    if(top.length>3)top.pop();
+  }
   r.top=top.slice(0,3).map(i=>{
     const cell=c.net.cells[i];
     return [cell.type||'non typé',cell.bodyId,c.spikes[i]*20];
