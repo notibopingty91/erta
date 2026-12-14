@@ -9,7 +9,7 @@ const setText=(selector,txt)=>{const el=$(selector);if(el.textContent!==txt)el.t
 const clamp=T.MathUtils.clamp;
 const time=()=>performance.now()/1000;
 const shortcuts={
-  KeyN:'learning',Digit3:'choose',Digit4:'cue',Digit5:'sugar',Digit6:'train',Digit7:'probe',Digit8:'erase',Digit9:'size',
+  KeyT:'follow',KeyN:'learning',Digit3:'choose',Digit4:'cue',Digit5:'sugar',Digit6:'train',Digit7:'probe',Digit8:'erase',Digit9:'size',
   KeyE:'touch', Digit1:'calm', Digit2:'sens', KeyX:'cancel', KeyF:'release', KeyC:'route',
   KeyV:'lower', KeyL:'listen', KeyM:'show-scope',KeyO:'open-obj', KeyR:'max', KeyB:'buzz',
   KeyH:'info',KeyP:'full', KeyJ:'stop',KeyK:'pause',KeyY:'preview',KeyG:'move'
@@ -164,6 +164,7 @@ export function game(camera,fly,items,graph) {
   }
   function interact(x,y){
     const target=hit(x,y);
+    if(target===2&&state.free&&state.held===-1)return $('#release').click();
     if(target===2||target===3)return touch(part);
     if(target>=0)$('#'+['calm','sens','touch','touch','show-scope'][target]).click();
   }
@@ -224,7 +225,7 @@ export function game(camera,fly,items,graph) {
     const target=locked()?hit(0,0):-1;
     setText('#prompt',target<0?'':['Calmant','Sensibilisant',name,name,'Moniteur'][target]);
     setText('#touch span',name);
-    const status=!state.free?'Attachée':state.air>.12?'En vol':'Posée';
+    const status=!state.free?'Attachée':state.motion?.mode||'Libre';
     setText('#condition',status+(state.speakers?' · Enceintes':' · Casque'));
     setText('#release span',state.free?'Attacher':'Libérer');
     setText('#route span',state.speakers?'Casque':'Enceintes');

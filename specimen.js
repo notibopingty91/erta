@@ -106,17 +106,20 @@ export function specimen(table) {
       const shank=group(leg,-x,-.337,-s*.155);
       rod(shank,shell,[x,.337,s*.155],knee,.071,.047);
       ball(shank,band,...knee,.052);
-      rod(shank,hair,knee,ankle,.042,.022);
+      const shin=group(shank,...knee);
+      const distal=group(shin,...knee.map(x=>-x));
+      rod(distal,hair,knee,ankle,.042,.022);
       for(let j=0;j<6;j++){
         const p=knee.map((v,k)=>v+(ankle[k]-v)*(j+1)/7);
-        rod(shank,hair,p,[p[0]-.04,p[1]-.041,p[2]+s*.045],.007,.001,4);
+        rod(distal,hair,p,[p[0]-.04,p[1]-.041,p[2]+s*.045],.007,.001,4);
       }
-      ball(shank,shell,...ankle,.033);
-      rod(shank,rubber,ankle,foot,.026,.015);
-      ball(shank,hair,...foot,.046,.017,.024);
+      ball(distal,shell,...ankle,.033);
+      rod(distal,rubber,ankle,foot,.026,.015);
+      ball(distal,hair,...foot,.046,.017,.024);
       const mark=group(baseShadow);
       shadow(mark,0,.003,0,.23,.135);
-      legs.push({leg,mark,shank,foot:V(foot),side:s});
+      legs.push({leg,mark,shank,distal,shin,foot:V(foot),side:s,
+        upper:V(knee).sub(leg.position),lower:V(foot).sub(V(knee))});
     }
     wings.push(wing(g,s));
     const cup=group(phones,-.095,.035,s*.341);
@@ -142,7 +145,7 @@ export function specimen(table) {
     belt(loop,x,h,r,w);
     straps.push(hinge);
   }
-  for(const part of [phones,...straps,...legs.map(({shank})=>shank)])bake(part);
+  for(const part of [phones,...straps,...legs.map(({distal})=>distal)])bake(part);
   for(const {leg} of legs)leg.userData.sensor=5;
   for(const wing of wings)wing.userData.sensor=4;
   for(const antenna of feelers)antenna.userData.sensor=3;
@@ -172,7 +175,8 @@ export function specimen(table) {
     const twitch=Math.sin(phase*2.7)*motion;
     hover.set(flight.x,flight.y+.088*jerk+.016*motion*Math.sin(phase),flight.z);
     g.position.copy(hover);
-    g.rotation.set(.052*twitch,angle+.03*twitch,.047*jerk-.024*sleep);
+    g.scale.setScalar(1-.66*open);
+    g.rotation.set(.052*twitch+(state.motion?.bank||0)*flying,angle+.03*twitch,.047*jerk-.024*sleep);
     head.position.copy(start);
     head.position.y+=.029*twitch-.088*sleep+.018*awake;
     head.rotation.z=.31*watch*vision-.25*sleep+.11*twitch+.135*jerk;
@@ -189,11 +193,32 @@ export function specimen(table) {
       straps[i].rotation.x=-1.52*open;
       straps[i].scale.z=1-.94*open;
     }
-    legs.forEach(({leg,mark,shank,foot,side},i)=>{
+    legs.forEach(({leg,mark,distal,shin,upper,lower,foot,side},i)=>{
+      shin.quaternion.identity();leg.rotation.y=0;
       leg.rotation.x=side*(-.54*flying+.32*legDrive*Math.sin(phase*2+i*2.35)-.18*jerk);
       leg.rotation.z=.16*legDrive*Math.sin(phase+i);
-      shank.updateWorldMatrix(true,false);
-      mark.position.copy(foot).applyMatrix4(shank.matrixWorld);
+      if(state.free&&state.motion){
+        const m=state.motion,phase=m.stride+(i%2)*Math.PI;
+        if(m.mode==='marche'){
+          // Solve a two-link chain from the hip to the alternating tripod targets.
+          const target=foot.clone().sub(leg.position);
+          target.x+=.105*Math.cos(phase);
+          target.y+=.105*Math.max(0,Math.sin(phase));
+          const u=upper.length(),l=lower.length();
+          const d=T.MathUtils.clamp(target.length(),Math.abs(u-l)+.001,u+l-.001);
+          const axis=target.normalize(),along=(u*u+d*d-l*l)/(2*d);
+          const up=new T.Vector3(0,1,0).addScaledVector(axis,-axis.y).normalize();
+          const knee=axis.clone().multiplyScalar(along).addScaledVector(up,Math.sqrt(Math.max(0,u*u-along*along)));
+          const end=axis.multiplyScalar(d).sub(knee);
+          leg.quaternion.setFromUnitVectors(upper.clone().normalize(),knee.normalize());
+          shin.quaternion.setFromUnitVectors(lower.clone().normalize(),end.applyQuaternion(leg.quaternion.clone().invert()).normalize());
+        }
+        if(m.mode==='toilettage'&&i%3===2){
+          leg.rotation.x=-side*(.98+.26*Math.sin(state.phase*6));leg.rotation.z=.6;
+        }
+      }
+      distal.updateWorldMatrix(true,false);
+      mark.position.copy(foot).applyMatrix4(distal.matrixWorld);
       baseShadow.worldToLocal(mark.position);
       mark.position.y=0;
     });

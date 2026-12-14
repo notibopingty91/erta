@@ -45,6 +45,9 @@ export class Circuit {
       if(positive.includes(type))groups.plus.push(i);
       if(negative.includes(type))groups.minus.push(i);
     }
+    for(const type of ['DNp01','DNa02','MDN','pIP10'])
+      groups[type]=groups.descending.filter(i=>get('type',i)===type);
+    for(const side of ['L','R'])groups[side]=[...groups.legMotor,...groups.DNa02].filter(i=>get('somaSide',i)===side);
     groups.touch=[...groups.antenna,...groups.leg,...groups.wing];
     groups.motor=[...groups.wingMotor,...groups.legMotor,...groups.proboscis];
     // No direct sensory -> KC edges here. Disjoint deterministic 6.25% patterns.
@@ -166,7 +169,9 @@ export class Circuit {
       for(const i of group)if((t+hash(i))%period===0)this.excite(i);
     };
     if(input.audio>0)feed(r.auditory,Math.ceil(150*input.audio));
-    if(input.visual)feed(r.visual,45);
+    if(input.visual)feed(r.visual,input.visual===true?45:input.visual);
+    if(input.free&&now%8500<3200)feed(r.legMotor,8);
+    if(input.dust)feed(r.antenna,20);
     if(now<this.sugarEnd){feed(r.sugar,110);feed(r.PAM,65)}
     if(!trial)return;
     const t=now-trial.start,id=trial.id;
@@ -238,7 +243,8 @@ export class Circuit {
     const rate=group=>total(group)*1000/ms/group.length;
     const hz=[r.auditory,r.visual,r.touch,r.motor].map(rate);
     hz.push(spikes.reduce((a,b)=>a+b,0)*1000/ms/n);
-    return {hz,events,dn:total(r.descending),wing:rate(r.wingMotor),leg:rate(r.legMotor),
+    return {hz,events,dn:total(r.descending),giant:total(r.DNp01),touch:rate(r.touch),
+      turn:r.L.length&&r.R.length?(rate(r.L)-rate(r.R))*.1:0,back:total(r.MDN)>0,wing:rate(r.wingMotor),leg:rate(r.legMotor),
       mouth:rate(r.proboscis),result:this.result};
   }
 }

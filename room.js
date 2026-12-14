@@ -79,6 +79,12 @@ camera.rotation.order='YXZ';
 camera.lookAt(.17,1.57,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
+let saved=null;
+$('#follow').onclick=()=>{
+  if(saved){camera.position.copy(saved.position);camera.quaternion.copy(saved.quaternion);saved=null}
+  else saved=camera.clone();
+  $('#follow').setAttribute('aria-pressed',String(!!saved));
+};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let budget=software?340000:2100000;
 function resize() {
@@ -134,6 +140,12 @@ function render(now){
   }
   lightBrain(state.channels);
   fly.animate(state);
+  if(saved){
+    const {x,y,z,yaw}=state.motion;
+    camera.position.lerp(new T.Vector3(x-1.6*Math.cos(yaw),y+1,z+1.6*Math.sin(yaw))
+      .clamp(new T.Vector3(-4.9,.2,-4),new T.Vector3(4.9,4.4,4)),1-Math.exp(-dt*5));
+    camera.lookAt(x,y+.22,z);
+  }
   screen(T.MathUtils.smoothstep(travel,0,1));
   const vibration=state.shake*Math.sin(elapsed*43);
   for(const cone of cones)cone.position.z=.287+.062*vibration;

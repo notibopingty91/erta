@@ -1,3 +1,4 @@
+import {Motion} from './motion.mjs';
 import {Fallback} from './fallback.js';
 export {effects} from './fallback.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -5,6 +6,7 @@ const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(x,y,k)=>x+(y-x)*k;
 
 export class Activity extends Fallback {
+  motion=new Motion();
   n=0;sample=null;events=[];wing=0;leg=0;reach=0;drop=0;
   training=false;response=0;fed=0;lastInput=0;
   connect(small,notify){
@@ -29,7 +31,7 @@ export class Activity extends Fallback {
           this.events=this.events.filter(([at])=>at>m.now-3000).concat(m.events);
           const previous=this.sample;
           this.sample=m;this.n=m.n;
-          if(m.dn>0)this.jerk=Math.max(this.jerk,clamp(Math.sqrt(m.dn)/9));
+          if(m.giant>0){this.jerk=Math.max(this.jerk,clamp(Math.sqrt(m.giant)/3));this.takeoff=true}
           if(!previous?.result&&m.result){
             this.response=performance.now()+1700;
             notify({type:'result',...m.result});
@@ -69,7 +71,7 @@ export class Activity extends Fallback {
       this.lastInput=t;
       this.worker.postMessage({type:'input',input:{
         audio:clamp(.65*sound.level+.36*sound.bass+.55*sound.peak),
-        visual:this.lowered,drug:calm-alert
+        visual:this.lowered,free:this.free,dust:this.motion.dust>.8,drug:calm-alert
       }});
     }
     if(r){
@@ -84,21 +86,17 @@ export class Activity extends Fallback {
     this.open=follow(this.open,this.free?1:0,6);
     this.headset=follow(this.headset,this.speakers?0:1,9);
     this.watch=follow(this.watch,this.lowered?1:0,3);
-    if(this.free&&this.jerk>.58&&t-this.launched>6.8)this.launched=t;
     this.jerk*=Math.exp(-dt*3.7);
-    const cycle=(t-this.launched)%10;
-    const air=this.free?smooth((cycle-.36)/1.16)*smooth((6.95-cycle)/1.2):0;
-    this.air=follow(this.air,air,6);
-
     this.phase+=dt*(2.62+13*a[3]+this.air*9);
-    const f=this.flight;
-    const wave=cycle*.91;
-    const height=.63+.19*Math.sin(wave*2)+.21*a[0]+.12*this.jerk;
-    // The fly lands on the tray, facing the lowered screen.
-    f.x=follow(f.x,this.air*.95*Math.sin(wave*1.3),5);
-    f.z=follow(f.z,this.air*(1.34+.53*Math.sin(wave)),5);
-    f.y=follow(f.y,this.air*height,6);
-    this.angle=follow(this.angle,this.air*(1-this.watch)*Math.sin(wave*1.6)*1.59,4);
+    const m=this.motion;
+    if(!this.free)m.reset();
+    else if(r)m.step(dt,{...r,giant:this.takeoff,loom:this.loom,
+      goal:this.drop>.1||r.result?.index>0?{x:1,z:.48}:this.odourGoal});
+    this.takeoff=false;
+    this.air=follow(this.air,m.air?1:0,8);
+    const c=Math.cos(-.19),s=Math.sin(-.19);
+    this.flight.x=m.x*c-m.z*s;this.flight.z=m.x*s+m.z*c;
+    this.flight.y=m.y-1.08;this.angle=m.yaw+.19;
     this.shake=this.speakers?clamp(.39*sound.level+.69*sound.bass+.51*sound.peak):0;
   }
 }
