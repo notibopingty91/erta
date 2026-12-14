@@ -22,11 +22,21 @@ function synth(id){
   }
 }
 export function learning(state){
-  let selected=0,small=false;
+  let selected=0;
+  state.mode='Auto';
+  try{state.limit=Number(localStorage.getItem('stableK'))||164606;
+    if(localStorage.getItem('light')==='1')state.mode='Léger';
+  }catch{}
+  const display=()=>{
+    if(!state.n)return;
+    $('network').textContent='Neurones '+state.n.toLocaleString('fr-FR')+' sur 164 606 · '+(state.fps||'—')+' fps · '+state.mode;
+    $('network').title='Calcul '+Math.round((state.sample?.busy||0)*100)+' %';
+  };
+  setInterval(display,400);
   const set=text=>$('protocol').textContent=text;
   function refresh(){
     $('choose').querySelector('span').textContent=names[selected];
-    $('size').querySelector('span').textContent=small?'Compact':'Étendu';
+    $('size').querySelector('span').textContent=state.mode;
     $('train').querySelector('span').textContent=state.training?'Arrêter':'Entraîner ×5';
     for(const id of ['choose','cue','sugar','probe','erase','train']){
       $(id).disabled=!state.n||(state.training&&!['erase','train'].includes(id));
@@ -34,7 +44,10 @@ export function learning(state){
   }
   function notify(m){
     switch(m.type){
+      case 'progress':$('loading').value=m.value;$('loading').hidden=m.value===1;return;
+      case 'warning':state.mode='Léger';$('loading').title=m.error;break;
       case 'ready':
+        $('limit').max=m.max;$('limit').value=m.n;
         $('network').textContent='MaleCNS · '+m.n.toLocaleString('fr-FR')+' neurones';
         set('Prêt · Choisis un stimulus');break;
       case 'failed':
@@ -57,7 +70,7 @@ export function learning(state){
     $('network').textContent='Chargement MaleCNS…';
     $('score').textContent='Attraction —';
     set('Validation des données…');
-    state.connect(small,notify);refresh();
+    state.connect(false,notify);refresh();
   }
   $('learning').onclick=()=>{
     $('lab').hidden=!$('lab').hidden;
@@ -67,7 +80,16 @@ export function learning(state){
       if(!$('readout').hidden&&matchMedia('(max-width:760px),(max-height:635px)').matches)$('show-scope').click();
     }
   };
-  $('size').onclick=()=>{small=!small;connect()};
+  function configure(){
+    if(!state.worker)return connect();
+    $('limit').hidden=state.mode!=='Manuel';
+    if(state.mode==='Manuel')$('limit').value=state.n;
+    try{localStorage.setItem('light',state.mode==='Léger'?'1':'0')}catch{}
+    state.worker.postMessage({type:'mode',mode:state.mode,k:state.mode==='Manuel'?state.n:state.limit});
+    refresh();display();
+  }
+  $('size').onclick=()=>{state.mode=({Auto:'Manuel',Manuel:'Léger',Léger:'Auto'})[state.mode];configure()};
+  $('limit').oninput=e=>state.worker.postMessage({type:'mode',mode:'Manuel',k:+e.target.value});
   $('choose').onclick=()=>{selected=(selected+1)%6;refresh();set(names[selected])};
   $('cue').onclick=$('probe').onclick=()=>{unlock();state.send('play',selected)};
   $('sugar').onclick=()=>state.send('reward');

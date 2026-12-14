@@ -9,14 +9,47 @@ async function read(name){
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 let c,interval,train=null,deadline;
-async function load(small){
-  const [json,raw]=await Promise.all([read('cells.json.gz'),read('network.csr.gz')]);
+let mode='Auto',target=Infinity,readyAt=0,good=0,lastChange=0,blocked=[],busy=0,windowStart=0,loadRatio=0,eligible=false;
+const progress=value=>postMessage({type:'progress',value});
+async function full(){
+  const report=await (await fetch('./data/full/report.json')).json();
+  const total=report.csrBytes+report.jsonBytes;
+  let loaded=0;
+  async function part(name){
+    const res=await fetch('./data/full/'+name);
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const bytes=await res.arrayBuffer();
+    const hash=await crypto.subtle.digest('SHA-256',bytes);
+    if(Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')!==report.hashes[name])throw Error('Intégrité '+name);
+    loaded+=bytes.byteLength;progress(loaded/total*.95);
+    return bytes;
+  }
+  const inflate=chunks=>new Response(new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const json=await inflate([await part('cells.json.gz')]);
+  const raw=await inflate(await Promise.all(report.parts.map(part)));
+  return [json,raw];
+}
+async function load(light){
+  let bytes;
+  try{if(!light)bytes=await full()}catch(e){postMessage({type:'warning',error:String(e)})}
+  const [json,raw]=bytes||await Promise.all([read('cells.json.gz'),read('network.csr.gz')]);
   const meta=JSON.parse(new TextDecoder().decode(json));
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
   if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==meta.sha256)
     throw Error('Empreinte CSR incorrecte');
-  c=new Circuit(decode(meta,raw),small);
-  postMessage({type:'ready',n:c.n});
+  const next=new Circuit(decode(meta,raw));
+  if(c){
+    if(c.edge.length!==next.edge.length)throw Error('Mémoire incompatible');
+    for(let i=0;i<c.edge.length;i++)next.gain[next.edge[i]]=c.gain[c.edge[i]];
+    next.now=c.now;next.input=c.input;next.last.set(c.last);next.trial=c.trial;next.result=c.result;
+    next.sugarEnd=c.sugarEnd;
+  }
+  c=next;
+  c.resize(mode==='Léger'?9140:Math.min(target,c.net.n));
+  readyAt=windowStart=performance.now();busy=0;
+  progress(1);
+  postMessage({type:'ready',n:c.n,max:c.net.n});
+  if(interval)return;
   deadline=performance.now();
   interval=setInterval(pump,10);
 }
@@ -28,9 +61,24 @@ function reward(){
   c.reward();
   postMessage({type:'sugar'});
 }
+function adapt(fps,lag=false){
+  const t=performance.now();
+  if(!eligible||mode!=='Auto'||t-readyAt<3000||t-lastChange<2000){good=0;return}
+  let k=c.n;
+  blocked=blocked.filter(x=>x.until>t);
+  if((fps<30&&loadRatio>.5)||lag){
+    blocked.push({k,until:t+60000});k*=fps<20?.6:.85;good=0;
+  }else if(fps>=45&&loadRatio<.6){
+    good||=t;
+    if(t-good>=5000)k=Math.min(k*1.1,...blocked.map(x=>x.k-1));
+  }else good=0;
+  const before=c.n;
+  c.resize(k);
+  if(c.n!==before){lastChange=t;good=0}
+}
 function pump(){
   const time=performance.now();
-  if(time-deadline>500)deadline=time-50;
+  if(time-deadline>250&&loadRatio>.8)adapt(29,true);
   if(time<deadline)return;
   deadline+=50;
   if(train){
@@ -52,11 +100,21 @@ function pump(){
     const {get}=c.net;
     return [get('type',i)||'non typé',get('bodyId',i),c.spikes[i]*20];
   });
-  r.now=c.now;
+  const end=performance.now();
+  busy+=end-time;
+  if(end-windowStart>=1000){loadRatio=busy/(end-windowStart);busy=0;windowStart=end}
+  r.now=c.now;r.busy=loadRatio;r.n=c.n;
   postMessage({type:'sample',...r});
 }
 onmessage=({data:m})=>{
-  if(m.type==='load')load(m.small).catch(e=>postMessage({type:'failed',error:String(e)}));
+  if(m.type==='load'||m.type==='mode'){
+    mode=m.mode;target=m.k||Infinity;good=0;
+    if(!c||c.net.n===9140&&mode!=='Léger'){
+      load(mode==='Léger').catch(e=>postMessage({type:'failed',error:String(e)}));
+    }else c.resize(mode==='Léger'?9140:Math.min(target,c.net.n));
+    return;
+  }
+  if(m.type==='frame'){eligible=m.valid;if(c)adapt(m.fps);return}
   if(!c)return;
   switch(m.type){
     case 'input':c.input=m.input;break;

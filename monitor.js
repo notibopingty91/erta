@@ -31,7 +31,7 @@ export function monitor(world) {
       ctx.fillText(str,x,y,max);
     }
     label(n?'MaleCNS v1.0 · modèle LIF simplifié':'Repli · modèle fictif',18,33,'#b8f384',23,458);
-    if(n)label(n.toLocaleString('fr-FR')+' / 166 700',519,33);
+    if(n)label(n.toLocaleString('fr-FR')+' / 164 606',519,33);
     ctx.fillStyle='#1b3c2a';
     for(let i=0;i<36;i++)ctx.fillRect(172+i*13,54,1,234);
     history.forEach((row,i)=>{

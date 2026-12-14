@@ -49,7 +49,7 @@
     </header>
     <aside id="neural">
       <button id="learning" aria-expanded="false" aria-controls="lab">Apprentissage <kbd>N</kbd></button>
-      <div class="live"><span id="network">Chargement MaleCNS…</span> · <span id="fps">— FPS</span></div>
+      <div class="live"><span id="network">Chargement MaleCNS…</span><progress id="loading" max="1"></progress></div>
       <section id="lab" hidden aria-label="Apprentissage">
         <button id="choose"><span>Stimulus</span><kbd>3</kbd></button>
         <div class="trials">
@@ -58,11 +58,12 @@
           <button id="train"><span>Entraîner ×5</span><kbd>6</kbd></button>
           <button id="probe">Tester <kbd>7</kbd></button>
           <button id="erase">Effacer <kbd>8</kbd></button>
-          <button id="size" title="Changer de taille efface la mémoire"><span>Étendu</span><kbd>9</kbd></button>
+          <button id="size" title="Mode de calcul"><span>Auto</span><kbd>9</kbd></button>
         </div>
+        <input id="limit" type="range" aria-label="Neurones" min="7140" max="164606" hidden style="width:100%">
         <div id="protocol" role="status"></div>
         <strong id="score"></strong>
-        <small>Adaptateur KC · approximation<br>Changer de taille efface la mémoire. Aide H</small>
+        <small>Adaptateur KC · approximation<br>Mode de calcul · 9. Aide H</small>
       </section>
     </aside>
     <div id="state" role="status">Chargement de la salle…</div>
@@ -126,10 +127,10 @@
       <p>L demande le partage de l’onglet avec le son. Seul l’audio est analysé localement, sans enregistrement ni seconde diffusion. Sans partage, le rythme est simulé. R passe le lecteur à 100 %.</p>
       <p>M agrandit les courbes. O ouvre un OBJ local dans le bocal. Les bandes colorées suivent les cinq taux du réseau, sans localisation anatomique.</p>
       <h3>Apprentissage · N</h3>
-      <p>3 change le stimulus. 4 le joue. Donne du sucre avec 5 dans les trois secondes ou utilise 6 pour cinq essais espacés de 10 s, avec sucre à +2 s. 7 teste sans sucre. Attends au moins 3 s entre deux essais. 8 efface la mémoire. 9 change de taille et réinitialise. Pour comparer A et B, coupe la vidéo et annule les effets.</p>
+      <p>3 change le stimulus. 4 le joue. Donne du sucre avec 5 dans les trois secondes ou utilise 6 pour cinq essais espacés de 10 s, avec sucre à +2 s. 7 teste sans sucre. Attends au moins 3 s entre deux essais. 8 efface la mémoire. 9 alterne Auto, Manuel et Léger sans effacer la mémoire. Pour comparer A et B, coupe la vidéo et annule les effets.</p>
       <p>Le score mesure la différence des taux de deux ensembles MBON sur 800 ms. Au-dessus de 4 Hz la mouche se tourne et déplie sa trompe. Les essais sans sucre atténuent la mémoire. Le mode de repli utilise les anciennes réactions sans apprentissage.</p>
       <h3>Approximations</h3>
-      <p>MaleCNS v1.0, paires ≥ 5 synapses. Le mode compact enlève les relais. Certains neurones restent isolés. LIF de Shiu simplifié. Consensus pour le signe, signaux inconnus muets. Seule la dopamine PAM module ici la mémoire.</p>
+      <p>MaleCNS v1.0, paires ≥ 5 synapses. Auto utilise jusqu’à 164 606 neurones. Léger en garde 9 140. Approximation pour stabiliser le réseau, les sorties des neurones supplémentaires agissent à 25 %. Certains neurones restent isolés. LIF de Shiu simplifié. Consensus pour le signe, signaux inconnus muets. Seule la dopamine PAM module ici la mémoire.</p>
       <p>Les six stimuli activent directement un motif KC fixe de 6,25 %. Son, écran abaissé et touchers utilisent des courants imposés, sans décodage vidéo. Contact hors aile ou patte → antenne. Sucre supposé LB3b/c et stimulation directe des PAM.</p>
       <p>Les cibles communes PAM et MBON servent à estimer les compartiments. Valence par ensembles d’après Aso. Plasticité, extinction, oubli, seuil de comportement, animation, vol et effets des seringues sont des règles de jeu. Le raster échantillonne les décharges.</p>
       <p>Données : MaleCNS v1.0 (FlyEM, HHMI Janelia ; Cambridge Drosophila Connectomics Group, MRC LMB ; Google Research). Berg et al. 2026, Cell 189(18):5504-5526. CC BY 4.0</p>

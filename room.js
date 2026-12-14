@@ -111,7 +111,10 @@ addEventListener('resize',resize);
 resize();
 
 const start=performance.now();
-let frames=0, measured=start;
+let frames=0, measured=start,invalid=start+3000,stable=0;
+for(const event of ['resize','fullscreenchange','visibilitychange','blur','focus']){
+  addEventListener(event,()=>{invalid=performance.now()+2500;stable=0;state.worker?.postMessage({type:'frame',valid:false})});
+}
 let last=start, fence=null, travel=0;
 function render(now){
   const elapsed=Math.max(0,(now-start)/1000);
@@ -146,9 +149,15 @@ function render(now){
   }
   renderer.render(scene,camera);
   frames++;
-  if(now-measured>=1500){
+  if(now-measured>=2000){
     const fps=frames*1000/(now-measured);
-    $('#fps').textContent=fps.toFixed(1)+' FPS';
+    state.fps=fps.toFixed(1);
+    const valid=now>invalid&&!document.hidden&&document.hasFocus()&&!document.fullscreenElement;
+    state.worker?.postMessage({type:'frame',fps,valid});
+    if(valid&&state.n&&state.mode==='Auto'&&fps>=30&&state.sample?.busy<.6){
+      if(stable===state.n)try{localStorage.setItem('stableK',state.limit=stable)}catch{}
+      stable=state.n;
+    }else stable=0;
     // Adjust fill cost only on GPU, retaining full-resolution controls and charts.
     if(!software&&!document.hidden&&elapsed>4){
       const pixels=canvas.width*canvas.height;

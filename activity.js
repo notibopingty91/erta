@@ -23,12 +23,12 @@ export class Activity extends Fallback {
       worker.onmessage=({data:m})=>{
         if(this.worker!==worker)return;
         if(m.type==='failed')return failed(m.error);
-        if(m.type==='ready')this.n=m.n;
+        if(m.type==='ready'){this.n=m.n;this.max=m.max}
         if(m.type==='sugar')this.fed=performance.now()+1650;
         if(m.type==='sample'){
           this.events=this.events.filter(([at])=>at>m.now-3000).concat(m.events);
           const previous=this.sample;
-          this.sample=m;
+          this.sample=m;this.n=m.n;
           if(m.dn>0)this.jerk=Math.max(this.jerk,clamp(Math.sqrt(m.dn)/9));
           if(!previous?.result&&m.result){
             this.response=performance.now()+1700;
@@ -38,7 +38,7 @@ export class Activity extends Fallback {
         }
         notify(m);
       };
-      worker.postMessage({type:'load',small});
+      worker.postMessage({type:'load',mode:this.mode,k:this.limit});
     }catch(e){failed(String(e))}
   }
   send(type,id){
