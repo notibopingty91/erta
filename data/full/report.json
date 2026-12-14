@@ -1,0 +1,150 @@
+{
+  "source": "https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/",
+  "version": "MaleCNS v1.0",
+  "neurons": 164606,
+  "compact": 7140,
+  "pairs": 6234901,
+  "synapses": 89722750,
+  "groups": {
+    "auditory": {
+      "count": 114,
+      "connected": 75
+    },
+    "antenna": {
+      "count": 65,
+      "connected": 64
+    },
+    "wing": {
+      "count": 20,
+      "connected": 20
+    },
+    "leg": {
+      "count": 403,
+      "connected": 401
+    },
+    "sugar": {
+      "count": 33,
+      "connected": 33
+    },
+    "visual": {
+      "count": 185,
+      "connected": 185
+    },
+    "KC": {
+      "count": 4063,
+      "connected": 4063
+    },
+    "MBON": {
+      "count": 97,
+      "connected": 97
+    },
+    "PAM": {
+      "count": 316,
+      "connected": 316
+    },
+    "PPL1": {
+      "count": 16,
+      "connected": 16
+    },
+    "descending": {
+      "count": 1314,
+      "connected": 1314
+    },
+    "wingMotor": {
+      "count": 67,
+      "connected": 67
+    },
+    "legMotor": {
+      "count": 381,
+      "connected": 374
+    },
+    "proboscis": {
+      "count": 66,
+      "connected": 66
+    },
+    "relay": {
+      "count": 2000,
+      "connected": 2000
+    },
+    "other": {
+      "count": 155466,
+      "connected": 154712
+    }
+  },
+  "missing": [],
+  "DNp01": 2,
+  "consensus": {
+    "acetylcholine": 103692,
+    "glutamate": 29295,
+    "gaba": 22051,
+    "histamine": 5904,
+    "unclear": 2957,
+    "dopamine": 392,
+    "": 166,
+    "octopamine": 101,
+    "serotonin": 48
+  },
+  "excluded": {
+    "notTraced": 46455,
+    "noSuperclass": 516
+  },
+  "positioned": 139652,
+  "classes": {
+    "ol_intrinsic": 89390,
+    "cb_intrinsic": 32160,
+    "vnc_intrinsic": 13151,
+    "visual_projection": 9201,
+    "vnc_sensory": 6365,
+    "cb_sensory": 4868,
+    "ol_sensory": 4114,
+    "ascending_neuron": 1846,
+    "descending_neuron": 1314,
+    "vnc_motor": 708,
+    "visual_centrifugal": 563,
+    "sensory_ascending": 537,
+    "cb_motor": 107,
+    "vnc_efferent": 94,
+    "cb_endocrine": 72,
+    "ENS": 47,
+    "vnc_endocrine": 22,
+    "sensory_descending": 12,
+    "vnc_sensory_tbc": 9,
+    "efferent_ascending": 8,
+    "cb_sensory_tbc": 5,
+    "efferent_descending": 4,
+    "cb_efferent": 4,
+    "sensory_ascending_tbc": 2,
+    "visual_projection_tbc": 2,
+    "vnc_tbc": 1
+  },
+  "types": {
+    "P1": 0,
+    "pIP10": 2,
+    "MDN": 4,
+    "DNa02": 2,
+    "DNp01": 2,
+    "ORN_DM1": 74,
+    "ORN_VA2": 83
+  },
+  "csrBytes": 19990130,
+  "parts": [
+    "part00",
+    "part01",
+    "part02",
+    "part03",
+    "part04",
+    "part05",
+    "part06"
+  ],
+  "jsonBytes": 2196136,
+  "hashes": {
+    "cells.json.gz": "493e404bbef667de56af38add894419d71a8ee776a8196f9a5156f46f5e625b8",
+    "part00": "de6bc95a76015381067166ff16cb42c9397ddbc39d57a72c7a04d7bb04c30e6e",
+    "part01": "f4c1586c65d9175f80c934e3cb6519333f9fb9cb250dc0d05e933a10c6993ca9",
+    "part02": "06917dd689565480be37dfce4ee8d01100677de637522adba64ae373c7513df4",
+    "part03": "effc4989a3b62af172042625eb0123ffbaccb573f3b10d2914daba1d6facf567",
+    "part04": "f948be3d768587e3953783999141df0e76e5a755af91bfa12c7fedbc4ade6df7",
+    "part05": "160e55abc5c135953aa52408dbf558809a293c03d235efd93784e08e152463c1",
+    "part06": "09f5a77d30c233caf5ea1da5c076f992d58d5a950214c0da640a561b2a511a1c"
+  }
+}

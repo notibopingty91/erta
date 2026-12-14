@@ -49,8 +49,8 @@ function pump(){
     if(top.length>3)top.pop();
   }
   r.top=top.slice(0,3).map(i=>{
-    const cell=c.net.cells[i];
-    return [cell.type||'non typé',cell.bodyId,c.spikes[i]*20];
+    const {get}=c.net;
+    return [get('type',i)||'non typé',get('bodyId',i),c.spikes[i]*20];
   });
   r.now=c.now;
   postMessage({type:'sample',...r});

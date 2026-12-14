@@ -13,7 +13,7 @@ import pyarrow.feather as feather
 
 ROOT = 'https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/'
 CACHE = Path(os.environ.get('MALECNS_CACHE', '.cache'))
-OUT = Path('data/malecns-subset')
+OUT = Path('data/full')
 FILES = {
     'body-annotations-male-cns-v1.0-minconf-0.5.feather': 'UKdxh3DFciDxYLpPQxq4ng==',
     'body-neurotransmitters-male-cns-v1.0.feather': 'PYQrEv5cSe763lKNfdJKHw==',
@@ -72,7 +72,7 @@ def pairs(path, index):
 
 
 def write(name, raw):
-    blob = gzip.compress(raw, compresslevel=9, mtime=0)
+    blob = gzip.compress(raw, compresslevel=5, mtime=0)
     (OUT / name).write_bytes(blob)
     return len(blob)
 
@@ -80,40 +80,29 @@ def write(name, raw):
 def main():
     ann, nt, weights = map(source, FILES)
     a = feather.read_table(ann).to_pandas()
-    classes = ['cb_intrinsic', 'vnc_intrinsic', 'ascending_neuron', 'ol_intrinsic',
-               'visual_projection', 'visual_centrifugal', 'descending_neuron',
-               'cb_motor', 'vnc_motor', 'vnc_sensory', 'cb_sensory']
-    a = a[(a.status == 'Traced') & a.superclass.isin(classes) &
-          ~a.statusLabel.str.contains('Orphan|Leaves|Glia', na=False)]
-    cols = ['type', 'superclass', 'class', 'subclass', 'entryNerve']
-    a = a.sort_values('bodyId').set_index('bodyId')[cols].fillna('')
+    excluded = dict(notTraced=int((a.status!='Traced').sum()),
+                    noSuperclass=int(((a.status=='Traced') & a.superclass.isna()).sum()))
+    a = a[(a.status=='Traced') & a.superclass.notna()].sort_values('bodyId').set_index('bodyId')
+    coords = a.pop('somaLocation')
+    a = a[['type','superclass','class','subclass','entryNerve','somaSide']].fillna('')
+    old = json.loads(gzip.decompress(Path('data/malecns-subset/cells.json.gz').read_bytes()))
+    prefix = a.index.get_indexer([row[0] for row in old['rows']])
+    assert min(prefix)>=0 and len(prefix)==9140
+    label = np.full(len(a), 'other', dtype=object)
+    label[prefix] = [row[-1] for row in old['rows']]
+    core = (label!='other') & (label!='relay')
     groups = classify(a)
-    label = np.full(len(a), '', dtype=object)
-    for k, mask in groups.items():
-        assert not label[mask].any()
-        label[mask] = k
-    core = label != ''
     u, v, w = np.concatenate(list(pairs(weights, a.index)), axis=1)
     # Strongest two-hop paths. Rank by the weaker of the two links.
     incoming, outgoing = np.zeros((2, len(a)), dtype=np.int64)
     np.maximum.at(incoming, v, w * core[u])
     np.maximum.at(outgoing, u, w * core[v])
     score = np.minimum(incoming, outgoing)
-    relay = np.flatnonzero(~core & (score > 0) & a.superclass.isin(
-        ['cb_intrinsic', 'vnc_intrinsic', 'ascending_neuron', 'ol_intrinsic', 'visual_centrifugal']))
-    # Reserve the strongest qualifying relay for each sensory input first.
-    ranked = relay[np.argsort(-score[relay], kind='stable')]
-    sensor = np.isin(label, ['auditory', 'antenna', 'leg', 'wing', 'sugar', 'visual'])
-    ix = np.flatnonzero(sensor[u] & np.isin(v, relay))
-    strengths = np.minimum(w[ix], outgoing[v[ix]])
-    best = {}
-    for j in ix[np.argsort(-strengths, kind='stable')]:
-        best.setdefault(u[j], v[j])
-    relay = np.array(list(dict.fromkeys([*best.values(), *ranked]))[:2000])
-    label[relay] = 'relay'
-    ids = np.r_[np.flatnonzero(core), relay]
+    degree = np.bincount(np.r_[u,v], minlength=len(a))
+    rest = np.flatnonzero(label=='other')
+    ids = np.r_[prefix,rest[np.lexsort((-degree[rest],-score[rest]))]]
     n = len(ids)
-    assert 5000 <= n <= 20000 and a.index.is_unique
+    assert n==len(a) and len(np.unique(ids))==n
     rev = np.full(len(a), -1)
     rev[ids] = np.arange(n)
     u, v = rev[u], rev[v]
@@ -128,22 +117,39 @@ def main():
     d = a.iloc[ids].join(table.to_pandas().set_index('body')).fillna('')
     d['role'] = label[ids]
     columns = ['bodyId', 'type', 'superclass', 'class', 'subclass', 'predicted_nt', 'consensus_nt', 'role']
-    rows = d.reset_index()[columns].values.tolist()
+    fields = {}
+    for key in columns[1:]+['somaSide']:
+        names, codes = np.unique(d[key].to_numpy(dtype=str), return_inverse=True)
+        fields[key] = [names.tolist(), codes.tolist()]
+    xyz = np.array([v if v is not None else [-1]*3 for v in coords.iloc[ids]],dtype=int)
+    fields['bodyId'] = d.index.tolist()
+    fields['xyz'] = xyz.flatten().tolist()
     connected = np.bincount(np.r_[u, v], minlength=n) > 0
     report = dict(source=ROOT, version='MaleCNS v1.0', neurons=n, compact=int(core.sum()),
                   pairs=len(w), synapses=int(w.sum()), groups={}, missing=[],
                   DNp01=int((d.type == 'DNp01').sum()), consensus=d.consensus_nt.value_counts().to_dict())
-    for k in [*groups, 'relay']:
+    for k in [*groups, 'relay','other']:
         m = label[ids] == k
         report['groups'][k] = dict(count=int(m.sum()), connected=int(connected[m].sum()))
         if not m.any():
             report['missing'].append(k)
     OUT.mkdir(parents=True, exist_ok=True)
-    raw = ptr.astype('<u4').tobytes() + v.astype('<u2').tobytes() + w.astype('<u2').tobytes()
-    meta = dict(columns=columns, rows=rows, compact=int(core.sum()), sha256=hashlib.sha256(raw).hexdigest())
-    report['csrBytes'] = write('network.csr.gz', raw)
+    raw = ptr.astype('<u4').tobytes() + v.astype('<u4').tobytes() + w.astype('<u2').tobytes()
+    report.update(excluded=excluded, positioned=int((xyz[:,0]>=0).sum()),
+                  classes=d.superclass.value_counts().to_dict(),
+                  types={t:int((d.type==t).sum()) for t in ['P1','pIP10','MDN','DNa02','DNp01','ORN_DM1','ORN_VA2']})
+    meta = dict(fields=fields, compact=int(core.sum()), sha256=hashlib.sha256(raw).hexdigest())
+    blob = gzip.compress(raw, compresslevel=5, mtime=0)
+    report['csrBytes'] = len(blob)
+    report['parts'] = []
+    for start in range(0,len(blob),3000000):
+        name = f'part{start//3000000:02d}'
+        report['parts'].append(name)
+        (OUT/name).write_bytes(blob[start:start+3000000])
     report['jsonBytes'] = write('cells.json.gz', json.dumps(meta, separators=(',', ':')).encode())
-    assert report['csrBytes'] + report['jsonBytes'] < 25_000_000
+    assert max(report['csrBytes'],report['jsonBytes']) < 50_000_000
+    report['hashes'] = {name:hashlib.sha256((OUT/name).read_bytes()).hexdigest()
+                        for name in ['cells.json.gz',*report['parts']]}
     result = json.dumps(report, indent=2)
     (OUT / 'report.json').write_text(result + '\n')
     print(result)

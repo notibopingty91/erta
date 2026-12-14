@@ -1,6 +1,11 @@
 name: Rebuild MaleCNS subset
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        type: boolean
+        default: false
+        description: Publish verified network on main
 permissions:
   contents: write
 jobs:
@@ -20,11 +25,16 @@ jobs:
         with:
           node-version: '24'
       - run: node tools/test_learning.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaleCNS
+          path: data/full
       - name: Commit verified subset
+        if: inputs.commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/malecns-subset
+          git add data/full
           if ! git diff --cached --quiet; then
             git commit -m "Rebuild verified MaleCNS v1.0 subset"
             git push origin HEAD:main

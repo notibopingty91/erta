@@ -3,38 +3,52 @@
 // Exact decay, dt 1 ms, tau_m 20, tau_g 5, threshold -45, reset -52,
 // refractory and transmission delay rounded to 2 ms, 0.275 mV per anatomical synapse.
 const vm=Math.exp(-1/20), gm=Math.exp(-1/5), driveGain=(vm-gm)/3, delay=2, unit=.275, external=250*unit;
+// Below threshold, v cannot cross it while g also stays below it.
+// Apply the closed-form decay lazily at the next input.
+const decay=Float64Array.from({length:501},(_,i)=>vm**i);
+const current=Float64Array.from({length:501},(_,i)=>gm**i);
 const polarity={acetylcholine:1,gaba:-1,glutamate:-1};
 // Aso et al. eLife 2014, doi:10.7554/eLife.04580, figs 2–5.
 // Approximation from driver ensembles MB112C/077B vs MB011B/434B.
 const positive=['MBON11','MBON12'], negative=['MBON01','MBON03','MBON04','MBON05','MBON06'];
 const hash=x=>Math.imul(x^(x>>>16),0x9e3779b1)>>>0;
 export function decode(meta,bytes){
-  const n=meta.rows.length, ptr=new Uint32Array(bytes,0,n+1);
-  const m=ptr[n], to=new Uint16Array(bytes,ptr.byteLength,m);
-  const weights=new Uint16Array(bytes,ptr.byteLength+2*m,m);
-  if(!m||ptr[0]||ptr.byteLength+4*m!==bytes.byteLength||to.some(i=>i>=n)||
+  const full=!!meta.fields;
+  const n=full?meta.fields.bodyId.length:meta.rows.length;
+  const ptr=new Uint32Array(bytes,0,n+1),m=ptr[n];
+  const to=full?new Uint32Array(bytes,ptr.byteLength,m):new Uint16Array(bytes,ptr.byteLength,m);
+  const weights=new Uint16Array(bytes,ptr.byteLength+to.byteLength,m);
+  if(!m||ptr[0]||ptr.byteLength+to.byteLength+weights.byteLength!==bytes.byteLength||to.some(i=>i>=n)||
      weights.some(w=>w<5)||ptr.some((p,i)=>i&&p<ptr[i-1]))throw Error('CSR invalide');
-  const cells=meta.rows.map(row=>Object.fromEntries(meta.columns.map((k,i)=>[k,row[i]])));
-  return {ptr,to,weights,cells,compact:meta.compact};
+  const columns={},names={};
+  if(full){
+    for(const [key,data] of Object.entries(meta.fields)){
+      if(key==='bodyId'||key==='xyz')columns[key]=Int32Array.from(data);
+      else {names[key]=data[0];columns[key]=Uint32Array.from(data[1])}
+    }
+  }
+  const get=full?(key,i)=>names[key]?names[key][columns[key][i]]:columns[key][i]:
+    (key,i)=>meta.rows[i][meta.columns.indexOf(key)];
+  return {ptr,to,weights,get,columns,n,compact:meta.compact};
 }
 export class Circuit {
   constructor(net,small=false){
     this.net=net;
-    const {cells,ptr,to}=net;
-    const n=this.n=small?net.compact:cells.length;
+    const {get,ptr,to}=net;
+    const n=net.n;this.n=small?net.compact:n;
     this.sign=new Int8Array(n);
     const groups=this.groups={plus:[],minus:[],touch:[],motor:[]};
     for(let i=0;i<n;i++){
-      const c=cells[i];
-      this.sign[i]=polarity[c.consensus_nt]||0;
-      (groups[c.role]??=[]).push(i);
-      if(positive.includes(c.type))groups.plus.push(i);
-      if(negative.includes(c.type))groups.minus.push(i);
+      const type=get('type',i),role=get('role',i);
+      this.sign[i]=polarity[get('consensus_nt',i)]||0;
+      (groups[role]??=[]).push(i);
+      if(positive.includes(type))groups.plus.push(i);
+      if(negative.includes(type))groups.minus.push(i);
     }
     groups.touch=[...groups.antenna,...groups.leg,...groups.wing];
     groups.motor=[...groups.wingMotor,...groups.legMotor,...groups.proboscis];
     // No direct sensory -> KC edges here. Disjoint deterministic 6.25% patterns.
-    const kc=[...groups.KC].sort((a,b)=>hash(cells[a].bodyId)-hash(cells[b].bodyId));
+    const kc=[...groups.KC].sort((a,b)=>hash(get('bodyId',a))-hash(get('bodyId',b)));
     const k=Math.round(kc.length/16);
     this.patterns=Array.from({length:6},(_,i)=>kc.slice(k*i,k*(i+1)));
     this.gain=new Float32Array(to.length).fill(1);
@@ -42,11 +56,11 @@ export class Circuit {
     const balance=new Int32Array(n);
     this.targets=new Map();
     for(const i of [...groups.PAM,...groups.PPL1]){
-      if(cells[i].consensus_nt!=='dopamine')continue;
-      const pam=cells[i].role==='PAM', targets=[];
+      if(get('consensus_nt',i)!=='dopamine')continue;
+      const pam=get('role',i)==='PAM', targets=[];
       for(let j=ptr[i];j<ptr[i+1];j++){
         const b=to[j];
-        if(b>=n||cells[b].role!=='MBON')continue;
+        if(b>=n||get('role',b)!=='MBON')continue;
         balance[b]+=(pam?1:-1)*net.weights[j];
         if(pam)targets.push(b);
       }
@@ -63,6 +77,7 @@ export class Circuit {
     this.ring=new Uint32Array(n*delay);
     this.count=new Uint32Array(delay);
     this.active=new Uint32Array(n);
+    this.stamp=new Int32Array(n);
     this.live=new Uint8Array(n);
     this.used=0;
     this.valence=new Uint8Array(n);
@@ -74,6 +89,23 @@ export class Circuit {
     this.activeUntil=0;
     this.input={audio:0,visual:false,drug:0};
     this.clear();
+  }
+  resize(k){
+    if(!Number.isFinite(k))return;
+    const n=Math.max(this.net.compact,Math.min(this.net.n,Math.round(k)));
+    if(n<this.n){
+      for(const field of [this.g,this.v,this.until,this.live,this.spikes])field.fill(0,n,this.n);
+      let kept=0;
+      for(let j=0;j<this.used;j++)if(this.active[j]<n)this.active[kept++]=this.active[j];
+      this.used=kept;
+      for(let slot=0;slot<delay;slot++){
+        const base=slot*this.v.length;
+        let size=0;
+        for(let q=0;q<this.count[slot];q++)if(this.ring[base+q]<n)this.ring[base+size++]=this.ring[base+q];
+        this.count[slot]=size;
+      }
+    }
+    this.n=n;
   }
   clear(){
     this.gain.fill(1);
@@ -112,11 +144,17 @@ export class Circuit {
     if(this.now%1000===0)for(let k=0,i,j,b;k<edge.length&&(i=source[k],j=edge[k],b=to[j],true);k++)
       this.gain[j]+=(1-this.gain[j])*(1-Math.exp(-1/1800));
   }
-  excite(i){
-    if(!this.live[i]){
-      this.live[i]=1;
-      this.active[this.used++]=i;
+  wake(i){
+    const t=Math.min(500,this.now-this.stamp[i]);
+    if(t>0){
+      this.v[i]=this.v[i]*decay[t]+this.g[i]*(decay[t]-current[t])/3;
+      this.g[i]*=current[t];
     }
+    this.live[i]=1;
+    this.active[this.used++]=i;
+  }
+  excite(i){
+    if(!this.live[i])this.wake(i);
     this.g[i]+=external;
   }
   drive(){
@@ -158,11 +196,11 @@ export class Circuit {
       for(let q=0;q<count[slot];q++){
         const i=ring[base+q];
         if(i>=n||!sign[i])continue;
-        const scale=sign[i]*unit*(sign[i]<0?inhibition:1);
+        const scale=sign[i]*unit*(i>=9140?.25:1)*(sign[i]<0?inhibition:1);
         for(let j=ptr[i];j<ptr[i+1];j++){
           const b=to[j];
           if(b>=n)break;
-          if(!live[b]){live[b]=1;active[this.used++]=b}
+          if(!live[b])this.wake(b);
           g[b]+=scale*weights[j]*gain[j];
         }
       }
@@ -184,8 +222,8 @@ export class Circuit {
             if(valence[i]===1)trial.plus++;
             if(valence[i]===2)trial.minus++;
           }
-        }else if(Math.abs(v[i])+Math.abs(g[i])<1e-5){
-          live[i]=0;v[i]=g[i]=0;
+        }else if(g[i]<=Math.min(4,threshold)){
+          live[i]=0;this.stamp[i]=step+1;
         }else active[kept++]=i;
       }
       this.used=kept;
