@@ -25,7 +25,7 @@ export class Motion{
    const groom=!this.air&&this.dust>.8&&r.touch>0;
    this.dust=clamp(this.dust+h*(groom?-.45:.045),0,1);
    if(this.mode==='toilettage'&&this.dust>.1&&!this.air)this.dust-=h*.5;
-   if(r.giant&&this.rest<=0&&!this.air){this.air=true;this.rest=1;this.vy=1.6;this.mode='décollage'}
+   if(!r.sedated&&r.giant&&this.rest<=0&&!this.air){this.air=true;this.rest=1;this.vy=1.6;this.mode='décollage'}
    const wall=Math.abs(this.x)>4.47||Math.abs(this.z)>3.6;
    if(this.turn<=0||r.loom>.35&&this.alarm<=0){
      this.turn=.65+.5*Math.abs(Math.sin(this.clock*7));
@@ -37,9 +37,9 @@ export class Motion{
    const error=this.angle-this.yaw;
    const rate=clamp(10*Math.atan2(Math.sin(error),Math.cos(error))+(r.turn||0),-6,6);
    this.yaw+=rate*h;this.bank+=(clamp(-rate*.09,-.45,.45)-this.bank)*h*8;
-   if(this.air)this.mode=this.rest>.5?'décollage':r.wing>.6||this.rest>0?'vol':'atterrissage';
+   if(this.air)this.mode=r.sedated?'atterrissage':this.rest>.5?'décollage':r.wing>.6||this.rest>0?'vol':'atterrissage';
    else this.mode=groom||this.mode==='toilettage'&&this.dust>.1?'toilettage':r.leg>.01?'marche':'repos';
-   const speed=this.air?Math.min(2.6,.6+r.wing*.16):this.mode==='marche'?Math.min(.85,r.leg*.16)*(r.back?-1:1):0;
+   const speed=this.air&&r.sedated?0:this.air?Math.min(2.6,.6+r.wing*.16):this.mode==='marche'?Math.min(.85,r.leg*.16)*(r.back?-1:1):0;
    this.stride+=speed*h*10;
    const lift=this.mode==='décollage'?1.9:this.mode==='vol'?clamp((2.9-this.y)*2+r.wing*.012,-1,1.8):-.95;
    const approach=(v,t)=>v+clamp(t-v,-5*h,5*h);

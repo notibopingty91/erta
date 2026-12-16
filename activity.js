@@ -97,7 +97,7 @@ export class Activity extends Fallback {
     this.phase+=dt*(2.62+13*a[3]+this.air*9)*(this.free?1:.5)*(1-.88*this.sleep);
     const m=this.motion;
     if(!this.free)m.reset();
-    else if(r)m.step(dt,{...r,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
+    else if(r)m.step(dt,{...r,sedated:this.effect===0,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
       goal:this.withdraw>.1?null:this.drop>.1||r.result?.index>0?{x:1,z:.48}:this.odourGoal});
     this.takeoff=false;
     this.air=follow(this.air,m.air?1:0,8);
