@@ -24,3 +24,30 @@ for(const size of [7140,9140,net.n]){
   console.log(size,'auditory',a.count,'spikes',a.total,'wing',r.wing,'leg',r.leg);
   s.command({op:'stop'});assert.equal(c.instrument,null);assert.equal(s.read(),undefined);
 }
+import {locate,suggestions} from '../electrode.mjs';
+for(const size of [7140,9140,net.n]){
+  const c=new Circuit(net);c.resize(size);
+  const s=new Signals(c),ids=c.groups.DNp01;
+  assert.equal(locate(c,{search:'missing'}).length,0);
+  assert.deepEqual(locate(c,{search:'dNp01'}),ids);
+  assert.deepEqual(locate(c,{search:ids.map(i=>net.get('bodyId',i)).join(',')}),ids);
+  assert.ok(suggestions(c,'DNp0').length);
+  const index=net.columns.xyz.findIndex((x,i)=>i%3===0&&x>0);
+  assert.ok(locate(c,{point:net.columns.xyz.slice(index,index+2),radius:1}).includes(index/3));
+  for(const group of ['wingMotor','legMotor','KC','MBON','PAM','PPL1','antenna','DNp01']){
+    s.command({op:'electrode',group});assert.ok(s.ids.length);
+  }
+  s.command({op:'pulse',power:1,hz:60,ms:200});
+  const first=c.advance(50);assert.ok(first.giant>0);assert.ok(s.read().total);
+  c.perturb('DNp01','force');
+  s.command({op:'inhibit',power:1,ms:100});
+  c.advance(50);assert.equal(s.read().total,0);
+  c.advance(50);assert.equal(s.read().total,0);
+  assert.equal(c.attenuation,null);
+  c.advance(50);assert.ok(s.read().total>0);
+  for(const op of ['restore','stop']){
+    s.command({op:'inhibit',power:1,ms:1000});
+    s.command({op});assert.equal(c.attenuation,null);assert.ok(c.advance(50).giant);
+  }
+  console.log('Electrode + recovery OK',size);
+}

@@ -46,7 +46,7 @@ async function load(light){
     next.sugarEnd=c.sugarEnd;
   }
   c=next;
-  c.signals=new Signals(c);
+  c.signals=new Signals(c,postMessage.bind(self));
   c.resize(mode==='Léger'?9140:Math.min(target,c.net.n));
   readyAt=windowStart=performance.now();busy=0;
   progress(1);

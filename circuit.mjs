@@ -246,9 +246,9 @@ export class Circuit {
       let kept=0;
       for(let q=0;q<this.used;q++){
         const i=active[q];
-        if(this.silent[i]){v[i]=g[i]=live[i]=0;continue}
+        if(this.silent[i]||this.attenuation?.[i]===1){v[i]=g[i]=live[i]=0;continue}
         if(step<until[i]){active[kept++]=i;continue}
-        v[i]=v[i]*vm+g[i]*driveGain;
+        v[i]=v[i]*vm+g[i]*driveGain*(this.attenuation?1-this.attenuation[i]:1);
         g[i]*=gm;
         if(v[i]>threshold){
           v[i]=g[i]=0;until[i]=step+2;live[i]=0;

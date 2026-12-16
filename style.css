@@ -201,3 +201,9 @@ dialog{max-height:90dvh}
 #feedback,#kit small{display:block;color:#b9cfbf;font:12px/1.4 Arial;margin-top:7px}
 #kit [hidden],#feedback:empty{display:none}
 @media(max-width:480px){#neural>.row button{padding:0 6px;gap:3px;font-size:12px}#neural>.row{gap:3px}}
+#kit select,#kit input:not([type=range]){background:#19241d;color:#eef8e9;font:12px Arial;max-width:100%;height:28px;border:var(--rim);border-radius:5px;padding:3px}
+#kit canvas{width:100%;background:#030d09;display:block;margin-top:5px;border-radius:4px}
+#kit summary{cursor:pointer;margin-top:6px;color:var(--green)}
+#kit #useRow{position:sticky;bottom:-10px;background:#09120f;padding:6px 0}
+#kit #activate{color:#152410;background:var(--green)}
+#kit #stimLog{max-height:120px;overflow:auto}

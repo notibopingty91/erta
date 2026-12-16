@@ -1,19 +1,51 @@
+import {locate,suggestions} from './electrode.mjs';
 // Inputs are transient. They never alter the CSR or replace a training trial.
 export class Signals {
-  constructor(c){this.c=c}
-  stop(){
+  constructor(c,reply=()=>{}){this.c=c;this.reply=reply}
+  idle(){
     this.c.instrument=null;
+    this.c.attenuation=null;
+    this.end=0;
+  }
+  stop(){
+    this.idle();
     this.ids=null;
   }
   command(m){
     if(m.op==='stop'){this.stop();return}
     const {c}=this;
+    const reply=data=>this.reply({type:'instrument',epoch:m.epoch,...data});
+    if(m.op==='search')return reply({options:suggestions(c,m.text)});
+    if(m.op==='map')return reply({map:true,xyz:c.net.columns.xyz?.slice(0,c.n*3)});
+    if(m.op==='electrode'){
+      this.stop();
+      this.ids=locate(c,m);
+      this.epoch=m.epoch;this.kind='electrode';this.query=m;this.size=c.n;
+      this.baseline=0;this.history=[];this.mode='lecture';
+      return reply({found:this.ids.length,first:this.ids.slice(0,3).map(i=>[c.net.get('type',i),c.net.get('bodyId',i)])});
+    }
+    if(this.kind==='electrode'&&this.ids){
+      if(m.op==='restore'){this.idle();this.mode='lecture';return}
+      if(m.op==='pulse'||m.op==='inhibit'){
+        if(!this.ids.length)return;
+        this.idle();this.mode=m.op;
+        this.baseline=this.history.reduce((a,b)=>a+b,0)/(this.history.length||1);
+        this.power=m.power;this.hz=m.hz;this.phase=1000-m.hz;
+        this.end=c.now+m.ms;
+        if(m.op==='inhibit'){
+          const mask=c.attenuation=new Float32Array(c.net.n);
+          for(const i of this.ids)mask[i]=m.power;
+        }
+        c.instrument=this;
+        return;
+      }
+    }
     if(m.op==='snap')this.start(m,c.groups.auditory,170,160);
   }
   start(m,ids,ms,hz){
     this.stop();
     this.epoch=m.epoch;
-    this.kind=m.op;
+    this.kind=m.op;this.mode='sensory';
     this.power=Math.min(1,Math.max(0,m.power));
     this.ids=ids;
     this.end=this.c.now+ms;
@@ -22,7 +54,8 @@ export class Signals {
     this.c.instrument=this;
   }
   step(c){
-    if(c.now>=this.end)return;
+    if(c.now>=this.end){this.idle();return}
+    if(this.mode==='inhibit')return;
     this.phase+=this.hz;
     if(this.phase<1000)return;
     this.phase-=1000;
@@ -41,7 +74,15 @@ export class Signals {
       if(hot.length<3)hot.push([c.net.get('bodyId',i),c.spikes[i]]);
     }
     const result={epoch:this.epoch,kind:this.kind,n,count,total,hot,hz:total*20/(n||1)};
-    if(c.now>=this.end)this.stop();
+    if(this.kind==='electrode'){
+      this.history.push(result.hz);
+      if(this.history.length>20)this.history.shift();
+      result.before=this.baseline;
+      result.mode=this.mode;
+      result.left=Math.max(0,this.end-c.now);
+      if(c.now>=this.end){this.idle();this.mode='lecture'}
+      if(this.size!==c.n)this.command(this.query);
+    }else if(c.now>=this.end)this.stop();
     return result;
   }
 }

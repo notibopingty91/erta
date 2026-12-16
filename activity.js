@@ -24,6 +24,7 @@ export class Activity extends Fallback {
       worker.onerror=e=>{e.preventDefault();failed(e.message)};
       worker.onmessage=({data:m})=>{
         if(this.worker!==worker)return;
+        if(m.type==='instrument')return this.kit?.message(m);
         if(m.type==='failed')return failed(m.error);
         if(m.type==='ready'){this.n=m.n;this.max=m.max}
         if(m.type==='punishment')this.threat=performance.now()+1200;
