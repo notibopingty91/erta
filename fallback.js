@@ -67,7 +67,7 @@ export class Fallback {
     }
     this.jerk*=Math.exp(-dt*3.7);
     const cycle=(t-this.launched)%10;
-    const air=this.free&&this.effect!==0?smooth((cycle-.36)/1.16)*smooth((6.95-cycle)/1.2):0;
+    const air=this.free&&!this.dying&&this.effect!==0?smooth((cycle-.36)/1.16)*smooth((6.95-cycle)/1.2):0;
     this.air=follow(this.air,air,6);
     const arousal=clamp((.15+.04*Math.sin(t*2)+a[0]*.85+a[1]*.27+a[2]+this.jerk+.25*this.air)*(1-.77*calm));
     a[4]=follow(a[4],arousal,arousal>a[4]?9*speed:1.55);

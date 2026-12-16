@@ -7,6 +7,13 @@ const mix=(x,y,k)=>x+(y-x)*k;
 
 export class Activity extends Fallback {
   motion=new Motion();
+  lowMotorSeconds=0;
+  dying=false;
+  dead=false;
+  observeMotor(hz, seconds){
+    this.lowMotorSeconds=hz<0.25?this.lowMotorSeconds+seconds:0;
+    if(this.lowMotorSeconds>=8)this.dying=true;
+  }
   withdraw=0;brush=0;
   n=0;sample=null;events=[];wing=0;leg=0;reach=0;drop=0;
   training=false;response=0;fed=0;lastInput=0;
@@ -32,6 +39,7 @@ export class Activity extends Fallback {
         if(m.type==='sugar')this.fed=performance.now()+1650;
         if(m.type==='sample'){
           this.events=this.events.filter(([at])=>at>m.now-3000).concat(m.events);
+          this.observeMotor(m.hz[3],0.05);
           const previous=this.sample;
           this.labSample?.(m);
           if(m.tool)this.kit?.sample(m);
@@ -56,9 +64,13 @@ export class Activity extends Fallback {
     if(this.n&&!this.training)this.send('play',part);
   }
   tick(t,dt,sound,playing){
+    if(this.dead)return;
     if(!this.n){
       this.wing=this.leg=null;this.reach=this.drop=0;
-      return super.tick(t,dt,sound,playing);
+      super.tick(t,dt,sound,playing);
+      this.observeMotor(this.channels[3]*4,dt);
+      if(this.dying&&this.flight.y<.002&&this.air<.002)this.dead=true;
+      return;
     }
     const follow=(x,y,speed)=>mix(x,y,1-Math.exp(-dt*speed));
     const a=this.channels,r=this.sample;
@@ -97,8 +109,9 @@ export class Activity extends Fallback {
     this.phase+=dt*(2.62+13*a[3]+this.air*9)*(this.free?1:.5)*(1-.88*this.sleep);
     const m=this.motion;
     if(!this.free)m.reset();
-    else if(r)m.step(dt,{...r,sedated:this.effect===0,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
+    else if(r)m.step(dt,{...r,sedated:this.dying||this.effect===0,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
       goal:this.withdraw>.1?null:this.drop>.1||r.result?.index>0?{x:1,z:.48}:this.odourGoal});
+    if(this.dying&&!m.air)this.dead=true;
     this.takeoff=false;
     this.air=follow(this.air,m.air?1:0,8);
     const c=Math.cos(-.19),s=Math.sin(-.19);

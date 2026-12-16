@@ -238,7 +238,7 @@ export function game(camera,fly,items,graph) {
     const target=locked()&&!state.kit?.held?hit(0,0):-1;
     if(!state.kit?.held)setText('#prompt',target<0?'':['Calmant','Sensibilisant',name,name,'Moniteur','Bocal DM1','Bocal VA2'][target]);
     setText('#touch span',name);
-    const status=!state.free?'Attachée':state.motion?.mode||'Libre';
+    const status=state.dead?'Morte · simulation':state.dying?'Atterrissage final':!state.free?'Attachée':state.motion?.mode||'Libre';
     setText('#condition',status+(state.speakers?' · Enceintes':' · Casque'));
     setText('#release span',state.free?'Attacher':'Libérer');
     setText('#route span',state.speakers?'Casque':'Enceintes');

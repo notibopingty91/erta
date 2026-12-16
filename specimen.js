@@ -172,6 +172,7 @@ export function specimen(table) {
   const start=head.position.clone();
   const parked=V([-1.165,.306,.32]);
   return {body:g,mouth,drop, phones, straps, wings, head, legs, feelers, animate(state){
+    if(state.dead){g.position.set(state.flight.x,state.flight.y,state.flight.z);return}
     const {flight,angle,channels,sleep,phase,open,headset,watch}=state;
     const [hearing,vision,touch,motion,awake]=channels;
     const brush=state.brush||0,zone=state.brushZone;
