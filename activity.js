@@ -76,7 +76,7 @@ export class Activity extends Fallback {
       this.lastInput=t;
       this.worker.postMessage({type:'input',input:{
         audio:clamp(.65*sound.level+.36*sound.bass+.55*sound.peak),
-        visual:Math.max(this.optic||0,this.lowered?15:0),free:this.free,dust:this.motion.dust>.8,drug:calm-alert
+        visual:Math.max(this.optic||0,this.lowered?15:0),free:this.free,dust:this.motion.dust>.8,drug:2.4*calm-alert
       }});
     }
     this.brush*=Math.exp(-dt*2.7);
@@ -94,7 +94,7 @@ export class Activity extends Fallback {
     this.headset=follow(this.headset,this.speakers?0:1,9);
     this.watch=follow(this.watch,this.lowered?1:0,3);
     this.jerk*=Math.exp(-dt*3.7);
-    this.phase+=dt*(2.62+13*a[3]+this.air*9);
+    this.phase+=dt*(2.62+13*a[3]+this.air*9)*(this.free?1:.5)*(1-.88*this.sleep);
     const m=this.motion;
     if(!this.free)m.reset();
     else if(r)m.step(dt,{...r,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
