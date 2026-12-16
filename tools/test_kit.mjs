@@ -51,3 +51,16 @@ for(const size of [7140,9140,net.n]){
   }
   console.log('Electrode + recovery OK',size);
 }
+for(const size of [7140,9140,net.n]){
+  const c=new Circuit(net);c.resize(size);
+  const s=new Signals(c);c.stimulate(0);c.advance(850);
+  s.command({op:'bitter',ms:1000,power:.8,epoch:3});
+  c.advance(50);const t=s.read();
+  assert.equal(t.proxy,size<net.n);
+  if(!t.proxy)assert.ok(t.n===38&&s.ids.every(i=>/^LB1[a-d]$/.test(net.get('type',i))));
+  assert.ok(t.total>0);assert.ok(c.punishing);
+  for(let i=0;i<8;i++){c.advance(50);s.read()}
+  assert.ok(c.trial.rewarded);assert.ok(c.edge.some(j=>c.gain[j]<1));
+  s.command({op:'stop'});assert.equal(c.instrument,null);assert.ok(c.sugarEnd<=c.now);
+  console.log('Bitter + PPL1 learning OK',size,t.n,t.proxy?'proxy':'LB1');
+}

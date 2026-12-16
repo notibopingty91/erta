@@ -93,7 +93,7 @@ function pump(){
     if(age>=(train.steps?.length??5)*10000-7000){train=null;postMessage({type:'done'})}
   }
   const r=c.advance(50);
-  if(c.signals.ids)r.tool=c.signals.read();
+  if(c.signals.ids)r.tool=c.signals.read(!!train);
   if(c.inspect){
     const fired=[];
     for(let i=0;i<c.n;i++)if(c.spikes[i])fired.push(i,c.spikes[i]);

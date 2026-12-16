@@ -8,6 +8,8 @@ export class Signals {
     this.end=0;
   }
   stop(){
+    if(this.punishment===this.c.sugarEnd&&this.c.punishing)this.c.sugarEnd=0;
+    this.punishment=null;
     this.idle();
     this.ids=null;
   }
@@ -40,6 +42,15 @@ export class Signals {
         return;
       }
     }
+    if(m.op==='bitter'){
+      // Tastekin et al. 2025, Fig. 2G. LB1e is deliberately excluded.
+      if(!this.bitter){
+        this.bitter=[];
+        for(let i=0;i<c.net.n;i++)if(/^LB1[a-d]$/.test(c.net.get('type',i)))this.bitter.push(i);
+      }
+      this.proxy=!this.bitter.some(i=>i<c.n);
+      this.start(m,this.proxy?c.groups.PPL1:this.bitter,m.ms,40+Math.round(100*m.power));
+    }
     if(m.op==='snap')this.start(m,c.groups.auditory,170,160);
   }
   start(m,ids,ms,hz){
@@ -61,7 +72,7 @@ export class Signals {
     this.phase-=1000;
     for(const i of this.ids)if(i<c.n)c.excite(i,this.power);
   }
-  read(){
+  read(training=false){
     if(!this.ids)return;
     const {c}=this;
     let count=0,total=0,n=0;
@@ -74,6 +85,13 @@ export class Signals {
       if(hot.length<3)hot.push([c.net.get('bodyId',i),c.spikes[i]]);
     }
     const result={epoch:this.epoch,kind:this.kind,n,count,total,hot,hz:total*20/(n||1)};
+    if(this.kind==='bitter'){
+      result.proxy=this.proxy;
+      // Game bridge only after a measured response. Never replace a scheduled reward.
+      if(total&&!training&&!this.punishment&&c.now>=c.sugarEnd&&c.now<this.end&&c.aversive.size){
+        c.reward(true);this.punishment=c.sugarEnd;
+      }
+    }
     if(this.kind==='electrode'){
       this.history.push(result.hz);
       if(this.history.length>20)this.history.shift();

@@ -1,3 +1,4 @@
+import {bitter} from './bitter.js';
 import {probe} from './probe.js';
 import {snap} from './snap.js';
 import {instrumentsKit} from './kit.js';
@@ -85,7 +86,7 @@ camera.lookAt(.17,1.57,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
 instruments(state,canvas);
-const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe]);
+const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe,bitter]);
 const eyes=retina(renderer,scene,fly,state);
 let saved=null;
 $('#follow').onclick=()=>{

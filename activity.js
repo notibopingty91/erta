@@ -7,6 +7,7 @@ const mix=(x,y,k)=>x+(y-x)*k;
 
 export class Activity extends Fallback {
   motion=new Motion();
+  withdraw=0;
   n=0;sample=null;events=[];wing=0;leg=0;reach=0;drop=0;
   training=false;response=0;fed=0;lastInput=0;
   connect(small,notify){
@@ -78,6 +79,7 @@ export class Activity extends Fallback {
         visual:Math.max(this.optic||0,this.lowered?15:0),free:this.free,dust:this.motion.dust>.8,drug:calm-alert
       }});
     }
+    this.withdraw*=Math.exp(-dt*1.35);
     if(r){
       for(let i=0;i<5;i++)a[i]=follow(a[i],clamp(r.hz[i]/[100,60,15,4,8][i]),10);
       this.wing=follow(this.wing||0,clamp(r.wing/6),9);
@@ -85,7 +87,7 @@ export class Activity extends Fallback {
       const now=performance.now();
       const learned=now<this.response?clamp(((r.result?.index||0)-4)/10):0;
       this.drop=follow(this.drop,now<this.fed?1:0,10);
-      this.reach=follow(this.reach,Math.max(learned,this.drop,clamp(r.mouth/30)*.22),7);
+      this.reach=follow(this.reach,Math.max(learned,this.drop,clamp(r.mouth/30)*.22)*(1-this.withdraw),7);
     }
     this.open=follow(this.open,this.free?1:0,6);
     this.headset=follow(this.headset,this.speakers?0:1,9);
@@ -95,7 +97,7 @@ export class Activity extends Fallback {
     const m=this.motion;
     if(!this.free)m.reset();
     else if(r)m.step(dt,{...r,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
-      goal:this.drop>.1||r.result?.index>0?{x:1,z:.48}:this.odourGoal});
+      goal:this.withdraw>.1?null:this.drop>.1||r.result?.index>0?{x:1,z:.48}:this.odourGoal});
     this.takeoff=false;
     this.air=follow(this.air,m.air?1:0,8);
     const c=Math.cos(-.19),s=Math.sin(-.19);
