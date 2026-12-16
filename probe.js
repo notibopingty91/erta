@@ -30,7 +30,7 @@ export function probe(ctx,model,panel){
     <canvas id="trace" width="520" height="90" aria-label="Fréquence de décharge de la sélection"></canvas>
     <small id="rates"></small>
     <div class="pair"><select id="direction" aria-label="Impulsions"><option value="pulse">Stimuler</option><option value="inhibit">Inhiber</option></select>
-    <button id="normal">Restaurer</button><button id="clicks" aria-pressed="false">Clics</button></div>
+    <button id="restoreProbe">Restaurer</button><button id="clicks" aria-pressed="false">Clics</button></div>
     <div id="dials"></div>
     <details><summary>Historique</summary><div id="stimLog"></div></details>`;
   const $=s=>panel.querySelector(s),group=$('#targetGroup'),query=$('#queryCell'),mode=$('#direction');
@@ -83,7 +83,7 @@ export function probe(ctx,model,panel){
     row.textContent=new Date().toLocaleTimeString('fr-FR')+' · '+text;
     log.prepend(row);if(log.childElementCount>30)log.lastChild.remove();
   }
-  $('#normal').onclick=()=>{send('restore');record('Retour à la normale')};
+  $('#restoreProbe').onclick=()=>{send('restore');record('Retour à la normale')};
   function listen(on){sounding=on;$('#clicks').setAttribute('aria-pressed',String(on))}
   $('#clicks').onclick=()=>listen(!sounding&&!!sound());
   function draw(t){

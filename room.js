@@ -1,3 +1,4 @@
+import {feather} from './feather.js';
 import {bitter} from './bitter.js';
 import {probe} from './probe.js';
 import {snap} from './snap.js';
@@ -86,7 +87,7 @@ camera.lookAt(.17,1.57,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
 instruments(state,canvas);
-const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe,bitter]);
+const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe,bitter,feather]);
 const eyes=retina(renderer,scene,fly,state);
 let saved=null;
 $('#follow').onclick=()=>{
@@ -112,7 +113,7 @@ if(software){
     if(m.map)m.map.anisotropy=1;
     if(!surfaces.has(m)){
       surfaces.set(m,new T.MeshPhongMaterial({
-        color:m.color.clone().multiplyScalar(.68),map:m.map,side:m.side,
+        vertexColors:m.vertexColors,color:m.color.clone().multiplyScalar(.68),map:m.map,side:m.side,
         specular:new T.Color().setScalar(.055+.3*m.metalness),
         shininess:Math.round(18+88*(1-m.roughness)),transparent:m.transparent,
         opacity:m.opacity,depthWrite:m.depthWrite,emissive:m.emissive,emissiveMap:m.emissiveMap,

@@ -42,6 +42,28 @@ export class Signals {
         return;
       }
     }
+    if(m.op==='feather'){
+      const zone=this.zone=m.zone;
+      let ids=c.groups[zone];
+      this.source={antenna:'antenne',leg:'patte',wing:'aile'}[zone];
+      if(zone==='head'||zone==='thorax'){
+        if(!this.head){
+          this.head=[];this.thorax=[];
+          const {get}=c.net;
+          for(let i=0;i<c.net.n;i++){
+            if(get('type',i)==='BM_InOm')this.head.push(i);
+            if(get('subclass',i)==='notum'&&get('class',i)==='mechanosensory_tactile')this.thorax.push(i);
+          }
+        }
+        ids=this[zone];
+        this.source=zone==='head'?'BM_InOm (approx.)':'notum tactile';
+        if(!ids.some(i=>i<c.n)){
+          this.source='groupe absent, approximation antennaire';
+          ids=c.groups.antenna;
+        }
+      }
+      this.start(m,ids,m.ms,m.hz);
+    }
     if(m.op==='bitter'){
       // Tastekin et al. 2025, Fig. 2G. LB1e is deliberately excluded.
       if(!this.bitter){
@@ -85,6 +107,9 @@ export class Signals {
       if(hot.length<3)hot.push([c.net.get('bodyId',i),c.spikes[i]]);
     }
     const result={epoch:this.epoch,kind:this.kind,n,count,total,hot,hz:total*20/(n||1)};
+    if(this.kind==='feather'){
+      result.zone=this.zone;result.source=this.source;
+    }
     if(this.kind==='bitter'){
       result.proxy=this.proxy;
       // Game bridge only after a measured response. Never replace a scheduled reward.

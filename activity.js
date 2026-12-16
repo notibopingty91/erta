@@ -7,7 +7,7 @@ const mix=(x,y,k)=>x+(y-x)*k;
 
 export class Activity extends Fallback {
   motion=new Motion();
-  withdraw=0;
+  withdraw=0;brush=0;
   n=0;sample=null;events=[];wing=0;leg=0;reach=0;drop=0;
   training=false;response=0;fed=0;lastInput=0;
   connect(small,notify){
@@ -79,6 +79,7 @@ export class Activity extends Fallback {
         visual:Math.max(this.optic||0,this.lowered?15:0),free:this.free,dust:this.motion.dust>.8,drug:calm-alert
       }});
     }
+    this.brush*=Math.exp(-dt*2.7);
     this.withdraw*=Math.exp(-dt*1.35);
     if(r){
       for(let i=0;i<5;i++)a[i]=follow(a[i],clamp(r.hz[i]/[100,60,15,4,8][i]),10);

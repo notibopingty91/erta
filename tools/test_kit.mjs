@@ -64,3 +64,15 @@ for(const size of [7140,9140,net.n]){
   s.command({op:'stop'});assert.equal(c.instrument,null);assert.ok(c.sugarEnd<=c.now);
   console.log('Bitter + PPL1 learning OK',size,t.n,t.proxy?'proxy':'LB1');
 }
+for(const size of [7140,9140,net.n]){
+  const c=new Circuit(net);c.resize(size);
+  const s=new Signals(c);
+  for(const [zone,n] of Object.entries({antenna:65,leg:403,wing:20,head:745,thorax:214})){
+    s.command({op:'feather',zone,ms:500,power:.8,hz:100});
+    c.advance(50);const t=s.read();
+    assert.equal(t.zone,zone);assert.ok(t.total>0);
+    if(size===net.n||c.groups[zone])assert.equal(t.n,n);
+    s.command({op:'stop'});assert.equal(c.instrument,null);
+  }
+  console.log('5 touch zones OK',size);
+}

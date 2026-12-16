@@ -174,6 +174,7 @@ export function specimen(table) {
   return {body:g,mouth,drop, phones, straps, wings, head, legs, feelers, animate(state){
     const {flight,angle,channels,jerk,sleep,phase,open,headset,watch}=state;
     const [hearing,vision,touch,motion,awake]=channels;
+    const brush=state.brush||0,zone=state.touched;
     const flying=state.air, wingDrive=state.wing??motion, legDrive=state.leg??motion;
     grains.geometry.setDrawRange(0,Math.floor(80*(state.motion?.dust||0)));
     const seek=state.reach||0;
@@ -199,6 +200,9 @@ export function specimen(table) {
       wings[i].rotation.x=sign*(.205+Math.sin(phase*4.3)*(.028+wingDrive*.54+flying*.55));
       if(i===1&&state.sample?.song&&state.sample.wing>0)wings[i].rotation.x=1.5;
       feelers[i].rotation.z=Math.sin(phase*3+i)*(.057+awake*.255+touch*.35)-.31*sleep;
+      if(zone==='wing')wings[i].rotation.y=sign*(.51-.44*brush);
+      else wings[i].rotation.y=sign*.51;
+      if(zone==='antenna'||zone==='head')feelers[i].rotation.z+=brush*.88;
       feelers[i].rotation.y=sign*.14*Math.sin(phase);
       straps[i].rotation.x=-1.52*open;
       straps[i].scale.z=1-.94*open;
@@ -225,6 +229,12 @@ export function specimen(table) {
         }
         if(m.mode==='toilettage'&&i%3===2){
           leg.rotation.x=-side*(.98+.26*Math.sin(state.phase*6));leg.rotation.z=.6;
+        }
+      }
+      if(brush>.01){
+        if(zone==='leg')leg.rotation.x-=side*.52*brush;
+        if((zone==='head'||zone==='antenna'||zone==='thorax')&&i%3===2){
+          leg.rotation.x-=side*brush*(.81+.24*Math.sin(phase*6));leg.rotation.z+=.51*brush;
         }
       }
       distal.updateWorldMatrix(true,false);
