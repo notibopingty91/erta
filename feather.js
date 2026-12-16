@@ -94,7 +94,7 @@ export function feather(ctx,model,panel){
       const rate=Math.min(1,t.hz/130);
       const motor=Math.min(1,(m.leg+m.wing)*.4);
       if(rate){
-        state.brush=rate*(.55+.45*motor);state.touched=t.zone;
+        state.brush=rate*(.55+.45*motor);state.brushZone=t.zone;
         if(rate>.45)state.threat=performance.now()+360;
       }
       set(info,labels[t.zone]+' · '+t.source+' · '+t.count+'/'+t.n+' actifs · '+Math.round(t.hz)+' Hz');

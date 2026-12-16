@@ -223,7 +223,7 @@ export class Circuit {
       if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual||this.input.free||this.forced.length||this.now<this.songEnd)
         this.activeUntil=this.now+500;
       if(this.instrument)this.instrument.step(this);
-      if(!this.used&&this.now>this.activeUntil){
+      if(this.now>this.activeUntil){
         if(this.now%10===0)this.plasticity();
         continue;
       }
@@ -243,12 +243,16 @@ export class Circuit {
         }
       }
       count[slot]=0;
+      const attenuation=this.attenuation;
       let kept=0;
       for(let q=0;q<this.used;q++){
         const i=active[q];
-        if(this.silent[i]||this.attenuation?.[i]===1){v[i]=g[i]=live[i]=0;continue}
+        if(this.silent[i]){v[i]=g[i]=live[i]=0;continue}
         if(step<until[i]){active[kept++]=i;continue}
-        v[i]=v[i]*vm+g[i]*driveGain*(this.attenuation?1-this.attenuation[i]:1);
+        if(attenuation&&attenuation[i]){
+          if(attenuation[i]===1){v[i]=g[i]=live[i]=0;continue}
+          v[i]=v[i]*vm+g[i]*driveGain*(1-attenuation[i]);
+        }else v[i]=v[i]*vm+g[i]*driveGain;
         g[i]*=gm;
         if(v[i]>threshold){
           v[i]=g[i]=0;until[i]=step+2;live[i]=0;

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {group,ball,box,paint,iron,steel,gold,stencilled} from './studio.js';
+import {group,ball,box,paint,iron,steel,gold,stencilled,bake} from './studio.js';
 import {Inventory} from './inventory.mjs';
 
 const $=s=>document.querySelector(s);
@@ -70,6 +70,7 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
     fly.body.getWorldPosition(target);
   }
   let entered=0;
+  const docks=[];
   for(const install of installers){
     const index=inv.objects.size;
     const dock=group(rack,(index-1.5)*.298,.056,0);
@@ -80,15 +81,21 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
     button.innerHTML='<svg viewBox="0 0 24 24"><path d="'+tool.icon+'"/></svg>'+tool.name;
     button.dataset.tool=tool.id;button.setAttribute('aria-pressed','false');
     button.onclick=()=>kit.select(tool.id);
+    // Keep an inexpensive static batch on the cart. Only the held model bends.
+    tool.stop?.();model.removeFromParent();
+    const resting=model.clone();
+    resting.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.castShadow=false}});
+    bake(resting);resting.scale.setScalar(.68);
+    resting.position.set(0,.121,0);resting.rotation.set(-.18,0,.07);
+    dock.add(resting);
+    docks.push({id:tool.id,resting});
     function put(){
-      tool.stop?.();dock.add(model);model.scale.setScalar(.68);
-      model.position.set(0,.121,0);model.rotation.set(-.18,0,.07);
+      tool.stop?.();model.removeFromParent();resting.visible=true;
       button.setAttribute('aria-pressed','false');panel.hidden=true;
     }
     put();
     inv.add({...tool,model,put,take(){
-      if(state.held!==-1)$('#'+(state.held?'sens':'calm')).click();
-      hand.add(model);model.scale.setScalar(1);model.position.set(0,0,0);model.rotation.set(0,0,0);
+      resting.visible=false;hand.add(model);model.scale.setScalar(1);model.position.set(0,0,0);model.rotation.set(0,0,0);
       button.setAttribute('aria-pressed','true');panel.hidden=false;
       entered=performance.now();context.speed=0;point(0,0);note(tool.help);
       tool.start?.();
@@ -96,7 +103,21 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
   }
   const kit=state.kit={
     get held(){return inv.held},
-    select(id){inv.select(id);$('#useRow').hidden=false;canvas.focus({preventScroll:true})},
+    pick(x,y){
+      if(state.held!==-1||inv.held)return false;
+      camera.updateMatrixWorld();ray.setFromCamera({x,y},camera);
+      for(const {id,resting} of docks){
+        resting.updateWorldMatrix(true,true);
+        if(ray.intersectObject(resting,true).length){
+          kit.select(id);show(true);return true;
+        }
+      }
+      return false;
+    },
+    select(id){
+      if(state.held!==-1)$('#'+(state.held?'sens':'calm')).click();
+      inv.select(id);$('#useRow').hidden=false;canvas.focus({preventScroll:true});
+    },
     stow(){
       if(!inv.held)return;
       inv.stow();$('#useRow').hidden=true;note('Objet replacé sur le chariot.');
@@ -105,7 +126,7 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
     use(x=aim.x,y=aim.y){
       if(!inv.held)return;
       point(x,y);updateRay();
-      if(!state.n)return note('En attente du connectome…');
+      if(!state.n)return note('Connectome indisponible ou en cours de chargement.');
       inv.use();
     },
     message(m){if(m.epoch===inv.epoch)inv.held?.message?.(m)},
@@ -116,8 +137,11 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
       context.speed*=Math.exp(-dt*5);
       const a=camera.aspect;
       if(eye.right!==a){eye.left=-a;eye.right=a;eye.updateProjectionMatrix()}
-      hand.position.set(aim.x*a+Math.min(a*.45,.45),aim.y-.49-.24*Math.exp(-(performance.now()-entered)/115),0);
-      hand.rotation.z=h.tilt??.70;
+      const reach=h.reach??.66,angle=h.tilt??.70;
+      const side=aim.x*a+Math.sin(angle)*reach>a-.09?-1:1;
+      const dx=side*Math.sin(angle)*reach,dy=Math.cos(angle)*reach;
+      hand.position.set(aim.x*a+dx,aim.y-dy-.24*Math.exp(-(performance.now()-entered)/115),0);
+      hand.rotation.z=angle*side;
       const label=h.tick(dt,now);
       mark.classList.toggle('onTarget',!!label);
       set(prompt,label||h.name);

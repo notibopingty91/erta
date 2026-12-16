@@ -78,6 +78,7 @@ export function probe(ctx,model,panel){
     g.arc(x,y,10,0,Math.PI*2);g.stroke();
     target({point:[x/scale+x0,y/scale+y0],radius:10/scale},'XY '+Math.round(x)+','+Math.round(y));
   };
+  mode.onchange=()=>{$('[name=pulseHz]').disabled=mode.value==='inhibit'};
   function record(text){
     const row=document.createElement('small'),log=$('#stimLog');
     row.textContent=new Date().toLocaleTimeString('fr-FR')+' · '+text;
@@ -88,7 +89,7 @@ export function probe(ctx,model,panel){
   $('#clicks').onclick=()=>listen(!sounding&&!!sound());
   function draw(t){
     const hz=Math.round(t.hz);
-    set($('#rates'),'Avant '+t.before.toFixed(1)+' Hz · '+(t.left?'Pendant':'Actuel')+' '+t.hz.toFixed(1)+' Hz · '+t.total+' décharges / 50 ms');
+    set($('#rates'),(t.before===null?'':'Avant '+t.before.toFixed(1)+' Hz · ')+(t.left?'Pendant':t.before===null?'Actuel':'Après')+' '+t.hz.toFixed(1)+' Hz · '+t.total+' décharges / 50 ms');
     history.copyWithin(0,1);history[99]=t.hz;
     graph.clearRect(0,0,520,90);graph.beginPath();graph.lineWidth=3;graph.strokeStyle='#beee89';
     for(let i=0;i<100;i++)graph.lineTo(i*5.25,87-Math.min(84,history[i]*.52));
@@ -106,9 +107,9 @@ export function probe(ctx,model,panel){
       osc.connect(v).connect(a.destination);osc.start();osc.stop(a.currentTime+.022);
     }
   }
-  return {id:'probe',name:'Télécommande',icon:'M7 6h10v15H7zM14 6V2M9 10h6M10 14h1m2 0h1m-4 3h1m2 0h1',tilt:.16,
+  return {id:'probe',name:'Télécommande',icon:'M7 6h10v15H7zM14 6V2M9 10h6M10 14h1m2 0h1m-4 3h1m2 0h1',tilt:.32,reach:.47,
     help:'Choisis une cible, puis Utiliser. Les clics résument les décharges par fenêtre de 50 ms.',
-    start:preset,
+    start:preset,ready:preset,
     use(){
       if(!ready){note('Cible indisponible dans le réseau actif.');return}
       flash=.3;

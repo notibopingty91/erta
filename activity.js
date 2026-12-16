@@ -27,7 +27,7 @@ export class Activity extends Fallback {
         if(this.worker!==worker)return;
         if(m.type==='instrument')return this.kit?.message(m);
         if(m.type==='failed')return failed(m.error);
-        if(m.type==='ready'){this.n=m.n;this.max=m.max}
+        if(m.type==='ready'){this.n=m.n;this.max=m.max;this.kit?.held?.ready?.()}
         if(m.type==='punishment')this.threat=performance.now()+1200;
         if(m.type==='sugar')this.fed=performance.now()+1650;
         if(m.type==='sample'){

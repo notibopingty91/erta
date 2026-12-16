@@ -143,7 +143,7 @@ export function game(camera,fly,items,graph) {
     drag=null;
     if(!click||locked())return;
     if(state.kit?.held||e.pointerType==='touch') interact(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
-    else capture();
+    else if(!state.kit?.pick(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight))capture();
   };
   const targets=[...items,fly.body,fly.phones,graph,...scents];
   let part=3;
@@ -165,6 +165,7 @@ export function game(camera,fly,items,graph) {
   }
   function interact(x,y){
     if(state.kit?.held)return state.kit.use(x,y);
+    if(state.kit?.pick(x,y))return;
     const target=hit(x,y);
     if(target>=5){
       const jar=scents[target-5],lid=jar.userData.lid;

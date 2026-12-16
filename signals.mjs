@@ -23,7 +23,7 @@ export class Signals {
       this.stop();
       this.ids=locate(c,m);
       this.epoch=m.epoch;this.kind='electrode';this.query=m;this.size=c.n;
-      this.baseline=0;this.history=[];this.mode='lecture';
+      this.baseline=null;this.history=[];this.mode='lecture';
       return reply({found:this.ids.length,first:this.ids.slice(0,3).map(i=>[c.net.get('type',i),c.net.get('bodyId',i)])});
     }
     if(this.kind==='electrode'&&this.ids){
@@ -92,6 +92,7 @@ export class Signals {
     this.phase+=this.hz;
     if(this.phase<1000)return;
     this.phase-=1000;
+    c.activeUntil=c.now+500;
     for(const i of this.ids)if(i<c.n)c.excite(i,this.power);
   }
   read(training=false){
@@ -124,7 +125,12 @@ export class Signals {
       result.mode=this.mode;
       result.left=Math.max(0,this.end-c.now);
       if(c.now>=this.end){this.idle();this.mode='lecture'}
-      if(this.size!==c.n)this.command(this.query);
+      if(this.size!==c.n){
+        const {mode,power,hz,end,baseline,query}=this;
+        this.command(query);
+        if(end>c.now)this.command({op:mode,power,hz,ms:end-c.now});
+        this.baseline=baseline;
+      }
     }else if(c.now>=this.end)this.stop();
     return result;
   }

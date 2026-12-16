@@ -174,7 +174,7 @@ export function specimen(table) {
   return {body:g,mouth,drop, phones, straps, wings, head, legs, feelers, animate(state){
     const {flight,angle,channels,jerk,sleep,phase,open,headset,watch}=state;
     const [hearing,vision,touch,motion,awake]=channels;
-    const brush=state.brush||0,zone=state.touched;
+    const brush=state.brush||0,zone=state.brushZone;
     const flying=state.air, wingDrive=state.wing??motion, legDrive=state.leg??motion;
     grains.geometry.setDrawRange(0,Math.floor(80*(state.motion?.dust||0)));
     const seek=state.reach||0;

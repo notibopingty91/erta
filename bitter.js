@@ -55,7 +55,7 @@ export function bitter(ctx,model,panel){
     pressed=peak=0;
   }
   button.onclick=()=>{clear();send('stop');ctx.note('Goutte retirée.')};
-  return {id:'bitter',name:'Goutte amère',icon:'M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13zm-3 13q0 3 3 3',
+  return {id:'bitter',reach:.54,name:'Goutte amère',icon:'M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13zm-3 13q0 3 3 3',
     help:'Dépose la goutte près des pattes. Contact et relais vers PPL1 approximatifs. Une dose par dépôt.',
     use(){
       if(!aim()){ctx.note('Vise le plateau, le chariot, le meuble, l’étagère ou le sol.');return}

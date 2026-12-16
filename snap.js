@@ -69,6 +69,7 @@ export function snap(ctx,model,panel){
       set(log,'Écoute des 114 neurones auditifs…');
     },
     sample(t,m){
+      if(!peak&&!t.total)set(log,'Aucune décharge auditive mesurée.');
       if(t.total<=peak)return;
       peak=t.total;
       const sensory=Math.min(1,t.hz/130);
