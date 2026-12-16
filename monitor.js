@@ -25,6 +25,7 @@ export function monitor(world) {
     const {n,channels,sample,events}=state;
     if(n!==size){history.forEach(row=>row.fill(0));size=n}
     const values=n?(sample?.hz||[0,0,0,0,0]):channels;
+    const move=state.dead?0:Math.min(7,(state.motionHz||0)+Math.min(3,state.jerk*5));
     ctx.fillStyle='#06150f';ctx.fillRect(0,0,760,480);
     function label(str,x,y,color='#ddffe3',font=21,max=710){
       ctx.font='bold '+font+'px monospace';ctx.fillStyle=color;
@@ -36,11 +37,11 @@ export function monitor(world) {
     for(let i=0;i<36;i++)ctx.fillRect(172+i*13,54,1,234);
     history.forEach((row,i)=>{
       row.copyWithin(0,1);
-      const value=values[i];
+      const value=i===3&&n?move:values[i];
       row[row.length-1]=n?Math.min(1,value/[140,70,20,7,10][i]):value;
       const y=76+i*47;
-      label(lines[i],18,y+6,colors[i],22);
-      label(n?value.toFixed(1)+' Hz':Math.round(value*100)+' %',645,y+6,colors[i],20,106);
+      label(i===3?'Mouvement visible':lines[i],18,y+6,colors[i],22);
+      label(n?(i===3?value.toFixed(1)+' Hz*':value.toFixed(1)+' Hz'):Math.round(value*100)+' %',645,y+6,colors[i],20,106);
       ctx.strokeStyle=colors[i];
       ctx.beginPath();ctx.lineWidth=3;
       row.forEach((v,j)=>ctx.lineTo(172+j*3.67,y+14-v*33));
