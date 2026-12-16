@@ -66,7 +66,7 @@ export function game(camera,fly,items,graph) {
   document.addEventListener('pointerlockerror',()=>tip('Clique dans la salle ou fais glisser pour regarder.'));
   addEventListener('blur',reset);
   addEventListener('pagehide',()=>ears.stop());
-  document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,dialog'))reset()});
+  document.addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea,dialog'))reset()});
   document.addEventListener('keydown',e=>{
     if(e.code==='Escape'){
       freePointer();
@@ -74,7 +74,7 @@ export function game(camera,fly,items,graph) {
       if(e.target.matches('input'))e.target.blur();
       return;
     }
-    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,[contenteditable]')||$('dialog').open)return;
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea,[contenteditable]')||$('dialog').open)return;
     if(preview() && e.code!=='KeyY')return;
     if(['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight'].includes(e.code)){
       keys.add(e.code);
@@ -142,7 +142,7 @@ export function game(camera,fly,items,graph) {
     const click=!drag.moved;
     drag=null;
     if(!click||locked())return;
-    if(e.pointerType==='touch') interact(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
+    if(state.kit?.held||e.pointerType==='touch') interact(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
     else capture();
   };
   const targets=[...items,fly.body,fly.phones,graph,...scents];
@@ -164,6 +164,7 @@ export function game(camera,fly,items,graph) {
     return best;
   }
   function interact(x,y){
+    if(state.kit?.held)return state.kit.use(x,y);
     const target=hit(x,y);
     if(target>=5){
       const jar=scents[target-5],lid=jar.userData.lid;
@@ -179,6 +180,7 @@ export function game(camera,fly,items,graph) {
     if(target>=0)$('#'+['calm','sens','touch','touch','show-scope'][target]).click();
   }
   function choose(i){
+    state.kit?.stow();
     state.select(i);
     items.forEach((g,j)=>g.visible=state.held!==j);
     tip(state.held===-1?'Seringue reposée':effects[i]+' en main · Clique sur la mouche');
@@ -232,8 +234,8 @@ export function game(camera,fly,items,graph) {
     if(now<next)return;
     next=now+.07;
     const held=state.held, name=held===-1?'Toucher':'Injecter';
-    const target=locked()?hit(0,0):-1;
-    setText('#prompt',target<0?'':['Calmant','Sensibilisant',name,name,'Moniteur','Bocal DM1','Bocal VA2'][target]);
+    const target=locked()&&!state.kit?.held?hit(0,0):-1;
+    if(!state.kit?.held)setText('#prompt',target<0?'':['Calmant','Sensibilisant',name,name,'Moniteur','Bocal DM1','Bocal VA2'][target]);
     setText('#touch span',name);
     const status=!state.free?'Attachée':state.motion?.mode||'Libre';
     setText('#condition',status+(state.speakers?' · Enceintes':' · Casque'));

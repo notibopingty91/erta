@@ -1,3 +1,4 @@
+import {instrumentsKit} from './kit.js';
 import {retina} from './vision.js';
 import {instruments} from './lab.js';
 import * as T from 'three';
@@ -82,6 +83,7 @@ camera.lookAt(.17,1.57,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
 instruments(state,canvas);
+const kit=instrumentsKit(scene,camera,state,fly,renderer,[]);
 const eyes=retina(renderer,scene,fly,state);
 let saved=null;
 $('#follow').onclick=()=>{
@@ -171,6 +173,7 @@ function render(now){
   }
   eyes(elapsed);
   renderer.render(scene,camera);
+  kit.render(dt,elapsed);
   if(state.photo){state.photo();state.photo=null}
   frames++;
   if(now-measured>=2000){

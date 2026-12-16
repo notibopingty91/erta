@@ -184,3 +184,20 @@ dialog{max-height:90dvh}
 #neural>.row{gap:6px}
 #neural .live{max-width:94vw;white-space:normal}
 #facets{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);pointer-events:none;width:min(405px,60vw);border-radius:45%}
+
+#inventory[aria-expanded=true],#aim.onTarget{background:var(--green);color:#152410}
+#aim.onTarget:after{border:2px solid var(--green);inset:-10px}
+#kit{pointer-events:auto;background:#09120ff5;color:#e5eee8;border:var(--rim);border-radius:11px;width:min(310px,91vw);padding:10px 12px;max-height:calc(100dvh - 174px);overflow:auto;font:13px/1.45 Arial;scrollbar-color:#556753 transparent}
+#kit .kitTitle,#useRow,#slots,#kit label,#kit .pair{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#kit .kitTitle{font:12px monospace;letter-spacing:2px;color:var(--green);margin-bottom:7px}
+#kit .kitTitle button{height:24px;padding:0 6px;font-size:19px}
+#slots{display:grid;grid-template-columns:1fr 1fr}
+#kit button{justify-content:center;padding:0 6px;gap:5px;font-size:12px}
+#kit button svg{flex:none;width:18px;height:18px}
+#kit label,#kit .pair,#useRow{margin-top:7px}
+#kit input,#kit select{min-width:0;flex:1;accent-color:var(--green)}
+#kit output{min-width:43px;text-align:right;font:12px monospace;color:var(--green)}
+#useRow button{flex:1}
+#feedback,#kit small{display:block;color:#b9cfbf;font:12px/1.4 Arial;margin-top:7px}
+#kit [hidden],#feedback:empty{display:none}
+@media(max-width:480px){#neural>.row button{padding:0 6px;gap:3px;font-size:12px}#neural>.row{gap:3px}}
