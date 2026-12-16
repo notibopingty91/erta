@@ -32,6 +32,7 @@ export class Activity extends Fallback {
           this.events=this.events.filter(([at])=>at>m.now-3000).concat(m.events);
           const previous=this.sample;
           this.labSample?.(m);
+          if(m.tool)this.kit?.sample(m);
           this.sample=m;this.n=m.n;
           if(m.giant>0){this.jerk=Math.max(this.jerk,clamp(Math.sqrt(m.giant)/3));this.takeoff=true}
           if(!previous?.result&&m.result){

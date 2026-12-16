@@ -181,9 +181,9 @@ export class Circuit {
     this.live[i]=1;
     this.active[this.used++]=i;
   }
-  excite(i){
+  excite(i,power=1){
     if(!this.live[i])this.wake(i);
-    this.g[i]+=external;
+    this.g[i]+=external*power;
   }
   drive(){
     const {groups:r,input,now,trial}=this;
@@ -222,7 +222,8 @@ export class Circuit {
     for(let end=this.now+ms;this.now<end;this.now++){
       if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual||this.input.free||this.forced.length||this.now<this.songEnd)
         this.activeUntil=this.now+500;
-      if(this.now>this.activeUntil){
+      if(this.instrument)this.instrument.step(this);
+      if(!this.used&&this.now>this.activeUntil){
         if(this.now%10===0)this.plasticity();
         continue;
       }

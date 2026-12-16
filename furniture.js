@@ -158,12 +158,6 @@ export function cart(world){
     const z=-.377-.083*i;
     box(tray,steel,-.308,.028,z,.598,.037,.048);
     for(const s of sides)box(tray,silver,-.308+.292*s,.069,z,.033,.112,.052);
-    const coil=Array.from({length:92},(_,k)=>{
-      const r=.045+k*.0015;
-      return [.609+r*Math.cos(k*.27),.019+.015*i,.307+r*Math.sin(k*.27)];
-    });
-    tube(tray,i?leather:rubber,coil,.013,112);
-    rod(tray,leather,[.42,.027+i*.027,.5],[.782,.028+i*.027,.445],.023);
   }
   return syringes;
 }

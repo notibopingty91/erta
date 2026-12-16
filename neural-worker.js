@@ -1,3 +1,4 @@
+import {Signals} from './signals.mjs';
 import {Circuit,decode} from './circuit.mjs';
 
 async function read(name){
@@ -45,6 +46,7 @@ async function load(light){
     next.sugarEnd=c.sugarEnd;
   }
   c=next;
+  c.signals=new Signals(c);
   c.resize(mode==='Léger'?9140:Math.min(target,c.net.n));
   readyAt=windowStart=performance.now();busy=0;
   progress(1);
@@ -91,6 +93,7 @@ function pump(){
     if(age>=(train.steps?.length??5)*10000-7000){train=null;postMessage({type:'done'})}
   }
   const r=c.advance(50);
+  if(c.signals.ids)r.tool=c.signals.read();
   if(c.inspect){
     const fired=[];
     for(let i=0;i<c.n;i++)if(c.spikes[i])fired.push(i,c.spikes[i]);
@@ -127,6 +130,7 @@ onmessage=({data:m})=>{
   const {ptr,to,get,weights,columns}=c.net;
   const note=text=>postMessage({type:'note',text});
   switch(m.type){
+    case 'instrument':c.signals.command(m.id);break;
     case 'inspect':
       c.inspect=m.id;
       if(m.id)postMessage({type:'atlas',xyz:columns.xyz,ids:columns.bodyId,
