@@ -87,7 +87,7 @@ window.addEventListener('message', event => {
   if (data?.event === 'infoDelivery' && typeof data.info?.volume === 'number') {
     volume.value = data.info.muted ? 0 : data.info.volume;
     video.volume=+volume.value/100;
-    $('output').textContent = volume.value + ' %';
+    $('.volume output').textContent = volume.value + ' %';
   }
 });
 
@@ -105,7 +105,7 @@ function stop() {
 $('#stop').onclick = stop;
 volume.oninput = () => {
   video.volume=+volume.value/100;
-  $('output').textContent = volume.value + ' %';
+  $('.volume output').textContent = volume.value + ' %';
   command('setVolume', +volume.value);
   command(+volume.value ? 'unMute' : 'mute');
 };
