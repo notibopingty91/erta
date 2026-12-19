@@ -1,0 +1,56 @@
+name: Audit ERTA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      long:
+        type: boolean
+        default: false
+        description: Dix minutes simulées de repos
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: for t in tools/test_*.mjs; do node "$t" || exit 1; done
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Tester la salle
+        env:
+          BROWSER: ${{ matrix.engine }}
+          LONG: ${{ inputs.long }}
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 &
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8000/ -o /dev/null
+          node tools/test_browser.cjs
+          if [ "$BROWSER" = chromium ]; then
+            node tools/test_volume.cjs
+            node tools/test_layout.cjs
+            node tools/test_odor.cjs
+            node tools/test_objects.cjs
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-${{ matrix.engine }}
+          path: artifacts
