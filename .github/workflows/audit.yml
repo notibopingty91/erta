@@ -54,7 +54,11 @@ jobs:
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 &
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8000/ -o /dev/null
-          node tools/test_browser.cjs
+          if [ "$BROWSER" = firefox ]; then
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node tools/test_browser.cjs
+          else
+            node tools/test_browser.cjs
+          fi
           if [ "$BROWSER" = chromium ]; then
             node tools/test_volume.cjs
             node tools/test_layout.cjs

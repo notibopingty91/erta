@@ -7,7 +7,7 @@ fs.mkdirSync(dir,{recursive:true});
 (async()=>{
  const browser=await require('playwright')[engine].launch(engine==='chromium'?{
    executablePath:process.env.CHROMIUM||undefined,args:['--enable-unsafe-swiftshader']
- }:{});
+ }:engine==='firefox'?{headless:false,firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}}:{});
  const p=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1.25});
  const log=[],errors=[];
  p.setDefaultTimeout(120000);
@@ -30,7 +30,8 @@ fs.mkdirSync(dir,{recursive:true});
  };
  try{
   await p.goto(process.env.SITE||'http://127.0.0.1:8000/?debug=1');
-  await p.waitForFunction(()=>document.querySelector('#state').hidden);
+  await p.waitForFunction(()=>document.querySelector('#state').hidden||document.querySelector('#state').textContent.includes('impossible'));
+  assert(await p.locator('#state').isHidden(),await p.locator('#state').textContent());
   await p.evaluate(async()=>{
     window.state=(await import('./room.js')).state;
     window.framesSeen=0;window.since=performance.now();
