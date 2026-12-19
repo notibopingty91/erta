@@ -2,7 +2,13 @@
 
 [Explorer la salle en 3D](https://notibopingty91.github.io/erta/)
 
-Décor d’horreur fictif généré dans le navigateur. Les objets et la mouche sont modélisés en Three.js. La mouche est pilotée par une simulation électrique sur les neurones tracés et classés du connectome anatomique MaleCNS v1.0. Les courbes proviennent des décharges calculées. La géométrie OBJ est indépendante du réseau et ses zones colorées servent de légende visuelle.
+Salle de cinéma privée générée dans le navigateur. Les objets et la mouche sont modélisés en Three.js. La mouche est pilotée par une simulation électrique sur les neurones tracés et classés du connectome anatomique MaleCNS v1.0. Les courbes proviennent des décharges calculées. La géométrie OBJ est indépendante du réseau et ses zones colorées servent de légende visuelle.
+
+## Salle de projection
+
+La mouche repose sur le coussin du fauteuil en cuir, face au grand écran. La vue initiale surplombe le dossier pour garder la mouche visible. En avançant ou en contournant le siège, la caméra revient à hauteur de joueur. V déroule la vidéo sur le mur et M agrandit le moniteur. Les deux fioles extérieures du plateau en bois servent de bocaux d’odeurs.
+
+Les lattes du parquet, le grain du cuir, les fibres du tapis et les veines du marbre utilisent des textures procédurales. Les plis du rideau sont modélisés sur une surface ondulée. Une seule lumière projette des ombres dynamiques pour limiter le coût du rendu. Les autres sources utilisent des éclairages directs et des ombres de contact simplifiées. Le modèle de déplacement de la mouche conserve les volumes de collision historiques, dont certains ne coïncident plus exactement avec le mobilier.
 
 ## Objets du chariot
 
