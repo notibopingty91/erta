@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {group,box,cyl,iron,rubber,steel,panel,lit} from './studio.js';
 
-const lines=['Audition','Vision','Toucher','Mouvement','Éveil'];
+const lines=['Audition','Vision','Toucher','Motricité','Éveil'];
 const colors=['#8afcd1','#d6acf9','#ffb17a','#77cfff','#c8f589'];
 export function monitor(world) {
   const rack=group(world,-1.98,1.951,-.51);
@@ -18,14 +18,33 @@ export function monitor(world) {
   map.colorSpace=T.SRGBColorSpace;
   const graph=panel(rack,new T.MeshBasicMaterial({map,toneMapped:false}),0,0,.099,1.54,.97);
   const history=lines.map(()=>new Float32Array(126));
+  const minimum=[140,70,20,7,10];
   let next=0,size=-1;
-  function refresh(t,state) {
+  let previousPose,parts,lastTime;
+  function motionIndex(fly,t){
+    if(!fly)return 0;
+    if(!parts){
+      parts=[fly.body,fly.head,...fly.wings,...fly.feelers,...fly.legs.map(p=>p.leg)];
+      previousPose=parts.map(p=>({q:p.quaternion.clone(),v:p.position.clone()}));
+    }
+    let distance=0;
+    for(let i=0;i<parts.length;i++){
+      const part=parts[i],old=previousPose[i];
+      distance+=part.quaternion.angleTo(old.q)+old.v.distanceTo(part.position);
+      old.q.copy(part.quaternion);
+      old.v.copy(part.position);
+    }
+    const dt=t-lastTime;
+    lastTime=t;
+    return dt>0?Math.round(100*(1-Math.exp(-distance/(parts.length*dt)))):0;
+  }
+  function refresh(t,state,fly) {
     if(t<next)return;
     next=t+.065;
     const {n,channels,sample,events}=state;
     if(n!==size){history.forEach(row=>row.fill(0));size=n}
     const values=n?(sample?.hz||[0,0,0,0,0]):channels;
-    const move=state.dead?0:Math.min(7,(state.motionHz||0)+Math.min(3,state.jerk*5));
+    const movement=motionIndex(fly,t);
     ctx.fillStyle='#06150f';ctx.fillRect(0,0,760,480);
     function label(str,x,y,color='#ddffe3',font=21,max=710){
       ctx.font='bold '+font+'px monospace';ctx.fillStyle=color;
@@ -37,14 +56,16 @@ export function monitor(world) {
     for(let i=0;i<36;i++)ctx.fillRect(172+i*13,54,1,234);
     history.forEach((row,i)=>{
       row.copyWithin(0,1);
-      const value=i===3&&n?move:values[i];
-      row[row.length-1]=n?Math.min(1,value/[140,70,20,7,10][i]):value;
+      const value=values[i];
+      row[row.length-1]=value;
+      let scale=n?minimum[i]:1;
+      for(const v of row)scale=Math.max(scale,v);
       const y=76+i*47;
-      label(i===3?'Mouvement visible':lines[i],18,y+6,colors[i],22);
-      label(n?(i===3?value.toFixed(1)+' Hz*':value.toFixed(1)+' Hz'):Math.round(value*100)+' %',645,y+6,colors[i],20,106);
+      label(lines[i],18,y+6,colors[i],22,147);
+      label(n?value.toFixed(1)+' Hz':Math.round(value*100)+' %',645,y+6,colors[i],20,106);
       ctx.strokeStyle=colors[i];
       ctx.beginPath();ctx.lineWidth=3;
-      row.forEach((v,j)=>ctx.lineTo(172+j*3.67,y+14-v*33));
+      row.forEach((v,j)=>ctx.lineTo(172+j*3.67,y+14-v/scale*33));
       ctx.stroke();
     });
     if(n){
@@ -56,8 +77,9 @@ export function monitor(world) {
       if(!sample?.top.length)label('Aucune décharge',360,389);
       sample?.top.forEach(([type,id,hz],i)=>label(type+' / '+id+' / '+hz,360,360+42*i,'#ddffe3',21,379));
     }
+    label('Mouvement visible ≈ '+movement+' % · courbes à échelle variable',18,476,'#d7e8d6',15);
     map.needsUpdate=true;
-    canvas.setAttribute('aria-label',lines.map((l,i)=>l+' '+(n?values[i].toFixed(1)+' Hz':Math.round(values[i]*100)+' %')).join(', '));
+    canvas.setAttribute('aria-label',lines.map((l,i)=>l+' '+(n?values[i].toFixed(1)+' Hz':Math.round(values[i]*100)+' %')).join(', ') + ', mouvement visible estimé '+movement+' %');
   }
   return {refresh,graph};
 }

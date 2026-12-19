@@ -11,8 +11,6 @@ export class Activity extends Fallback {
   health=new Health();
   lowMotorSeconds=0;
   dying=false;
-  motorRate=0;
-  get motionHz(){return this.motorRate}
   dead=false;
   observeMotor(hz, seconds){
     this.lowMotorSeconds=this.effect===0 && hz<0.25 ? this.lowMotorSeconds+seconds : 0;
@@ -56,7 +54,6 @@ export class Activity extends Fallback {
         if(m.type==='sample'){
           this.events=this.events.filter(([at])=>at>m.now-3000).concat(m.events);
           this.observeMotor(m.hz[3],0.05);
-          this.motorRate=m.hz[3];
           const previous=this.sample;
           this.labSample?.(m);
           if(m.tool)this.kit?.sample(m);
@@ -132,7 +129,6 @@ export class Activity extends Fallback {
     else if(r)m.step(dt,{...r,sedated:this.dying||this.effect===0,giant:this.takeoff,loom:performance.now()<this.threat?1:this.loom,
       goal:this.withdraw>.1?null:this.drop>.1||r.result?.index>0?{x:1,z:.48}:this.odourGoal});
     if(this.dying&&!m.air)this.dead=true;
-    if(this.dead)this.motorRate=0;
     this.takeoff=false;
     this.air=follow(this.air,m.air?1:0,8);
     const c=Math.cos(-.19),s=Math.sin(-.19);

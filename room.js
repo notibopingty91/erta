@@ -147,7 +147,7 @@ function render(now){
   const stamp=new Date(elapsed*1000).toISOString().slice(11,19);
   if($('#clock').textContent!==stamp) $('#clock').textContent=stamp;
   travel=T.MathUtils.clamp(travel+(state.lowered?1:-1)*dt*.82,0,1);
-  scope.refresh(elapsed,state);
+
   if(fence){
     if(context.clientWaitSync(fence,0,0)===context.TIMEOUT_EXPIRED){
       requestAnimationFrame(render);
@@ -158,6 +158,7 @@ function render(now){
   lightBrain(state.channels);
   seat.rotation.y=pi/2-(pi/2+.19)*state.open;
   fly.animate(state);
+  scope.refresh(elapsed,state,fly);
   if(state.cinema){
     const t=elapsed*.32;
     const target=[new T.Vector3(state.motion.x,state.motion.y+.3,state.motion.z),
