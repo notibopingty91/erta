@@ -55,6 +55,11 @@ jobs:
           python3 -m http.server 8000 --bind 127.0.0.1 &
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8000/ -o /dev/null
           if [ "$BROWSER" = firefox ]; then
+            if ! command -v pulseaudio >/dev/null; then
+              sudo apt-get update
+              sudo apt-get install -y pulseaudio
+            fi
+            pulseaudio --start --exit-idle-time=-1
             LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node tools/test_browser.cjs
           else
             node tools/test_browser.cjs

@@ -7,7 +7,7 @@ fs.mkdirSync(dir,{recursive:true});
 (async()=>{
  const browser=await require('playwright')[engine].launch(engine==='chromium'?{
    executablePath:process.env.CHROMIUM||undefined,args:['--enable-unsafe-swiftshader']
- }:engine==='firefox'?{headless:false,firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}}:{});
+ }:engine==='firefox'?{headless:false,firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false,'media.autoplay.default':0}}:{});
  const p=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1.25});
  const log=[],errors=[];
  p.setDefaultTimeout(120000);
@@ -48,11 +48,15 @@ fs.mkdirSync(dir,{recursive:true});
     const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain(),sink=ctx.createMediaStreamDestination();
     osc.frequency.value=120;gain.gain.value=.04;
     osc.connect(gain).connect(sink);osc.start();window.tone=gain;
-    await ctx.resume();
+    window.testAudio=ctx;
+    ctx.resume().catch(e=>console.error(e));
     Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>sink.stream});
-    document.querySelector('#listen').click();
+
     if(!state.lowered)document.querySelector('#lower').click();
   });
+  console.log('Démarrage du flux de test');
+  await p.locator('#listen').click({timeout:30000});
+  await p.waitForFunction(()=>testAudio.state==='running',null,{timeout:30000});
   await p.waitForFunction(()=>state.health.audio>0&&state.sample.hz[0]>0&&state.sample.hz[1]>0);
   const weak=await snapshot('tone');
   assert(weak.hz[0]>0&&weak.hz[1]>0);
@@ -71,7 +75,9 @@ fs.mkdirSync(dir,{recursive:true});
   }
   assert.deepEqual(errors,[]);
  }catch(e){
-  console.error(errors);await p.screenshot({path:dir+'/failure.png'}).catch(console.error);throw e;
+  console.error(errors);
+  console.error(await p.evaluate(()=>[window.testAudio?.state,window.state?.health?.errors,document.querySelector('#state')?.textContent]).catch(String));
+  await p.screenshot({path:dir+'/failure.png'}).catch(console.error);throw e;
  }finally{
   fs.writeFileSync(dir+'/log.json',JSON.stringify(log,null,2));await browser.close();
  }
