@@ -16,8 +16,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Télécharger exactement la révision testée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
+          test -s tools/test_audit.mjs
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - run: for t in tools/test_*.mjs; do node "$t" || exit 1; done
@@ -29,8 +35,14 @@ jobs:
       matrix:
         engine: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Télécharger exactement la révision testée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
+          test -s tools/test_audit.mjs
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - run: npm install --no-save playwright@1.56.1
