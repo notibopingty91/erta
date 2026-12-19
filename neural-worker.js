@@ -9,7 +9,7 @@ async function read(name){
   if(new Uint8Array(bytes)[0]!==31)return bytes;
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
-let c,interval,train=null,deadline;
+let c,interval,train=null,deadline,loading=false,paused=false;
 let mode='Auto',target=Infinity,readyAt=0,good=0,lastChange=0,blocked=[],busy=0,windowStart=0,loadRatio=0,eligible=false;
 const progress=value=>postMessage({type:'progress',value});
 async function full(){
@@ -38,19 +38,33 @@ async function load(light){
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
   if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==meta.sha256)
     throw Error('Empreinte CSR incorrecte');
-  const next=new Circuit(decode(meta,raw));
+  const net=decode(meta,raw);
+  let engine=null;
+  try{
+    const {rustEngine}=await import('./rust-engine.mjs');
+    engine=rustEngine(net);
+  }catch(e){
+    postMessage({type:'engineFallback',error:String(e)});
+  }
+  const next=new Circuit(net,false,engine);
   if(c){
     if(c.edge.length!==next.edge.length)throw Error('Mémoire incompatible');
-    for(let i=0;i<c.edge.length;i++)next.gain[next.edge[i]]=c.gain[c.edge[i]];
+    for(let i=0;i<c.edge.length;i++){
+      if(c.source[i]!==next.source[i]||c.net.to[c.edge[i]]!==net.to[next.edge[i]])
+        throw Error('Ordre des connexions apprises incompatible');
+      next.gain[next.edge[i]]=c.gain[c.edge[i]];
+    }
     next.now=c.now;next.input=c.input;next.last.set(c.last);next.trial=c.trial;next.result=c.result;
-    next.sugarEnd=c.sugarEnd;
+    next.sugarEnd=c.sugarEnd;next.punishing=c.punishing;next.mod.set(c.mod);
+    next.songEnd=c.songEnd;next.silent.set(c.silent);next.forced=c.forced;
+    next.inspect=c.inspect;
   }
   c=next;
   c.signals=new Signals(c,postMessage.bind(self));
   c.resize(mode==='Léger'?9140:Math.min(target,c.net.n));
   readyAt=windowStart=performance.now();busy=0;
   progress(1);
-  postMessage({type:'ready',n:c.n,max:c.net.n});
+  postMessage({type:'ready',n:c.n,max:c.net.n,engine:engine?'Rust/Wasm':'JavaScript'});
   if(interval)return;
   deadline=performance.now();
   interval=setInterval(pump,10);
@@ -79,6 +93,7 @@ function adapt(fps,lag=false){
   if(c.n!==before){lastChange=t;good=0}
 }
 function pump(){
+  if(paused)return;
   const time=performance.now();
   if(time-deadline>250&&loadRatio>.8)adapt(29,true);
   if(time<deadline)return;
@@ -117,24 +132,44 @@ function pump(){
   r.now=c.now;r.busy=loadRatio;r.n=c.n;
   postMessage({type:'sample',...r});
 }
+async function ensureNetwork(){
+  if(loading)return;
+  loading=true;
+  const light=mode==='Léger';
+  try{
+    await load(light);
+  }catch(error){
+    postMessage({type:c?'warning':'failed',error:String(error)});
+  }finally{loading=false}
+  if(light&&c&&mode!=='Léger')ensureNetwork();
+}
+function sendAtlas(){
+  const {columns,get,n}=c.net;
+  postMessage({type:'atlas',xyz:columns.xyz,ids:columns.bodyId,
+    regions:Array.from({length:n},(_,i)=>get('superclass',i)),types:Array.from({length:n},(_,i)=>get('type',i)),sides:Array.from({length:n},(_,i)=>get('somaSide',i))});
+}
 onmessage=({data:m})=>{
+  if(m.type==='pause'){
+    paused=m.hidden;
+    if(!paused){deadline=windowStart=performance.now();busy=0;good=0}
+    return;
+  }
   if(m.type==='load'||m.type==='mode'){
     mode=m.mode;target=m.k||Infinity;good=0;
     if(!c||c.net.n===9140&&mode!=='Léger'){
-      load(mode==='Léger').catch(e=>postMessage({type:'failed',error:String(e)}));
+      ensureNetwork();
     }else c.resize(mode==='Léger'?9140:Math.min(target,c.net.n));
     return;
   }
   if(m.type==='frame'){eligible=m.valid;if(c)adapt(m.fps);return}
   if(!c)return;
-  const {ptr,to,get,weights,columns}=c.net;
+  const {ptr,to,get,weights}=c.net;
   const note=text=>postMessage({type:'note',text});
   switch(m.type){
     case 'instrument':c.signals.command(m.id);break;
     case 'inspect':
       c.inspect=m.id;
-      if(m.id)postMessage({type:'atlas',xyz:columns.xyz,ids:columns.bodyId,
-        regions:Array.from({length:c.net.n},(_,i)=>get('superclass',i)),types:Array.from({length:c.net.n},(_,i)=>get('type',i)),sides:Array.from({length:c.net.n},(_,i)=>get('somaSide',i))});
+      if(m.id)sendAtlas();
       break;
     case 'cell':{
       const i=m.id,partners=[];

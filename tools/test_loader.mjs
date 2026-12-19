@@ -25,6 +25,7 @@ for(const scenario of ['normal','cut','decoded','unsupported','mixed']){
  console.log(scenario,result,messages.find(x=>x.type==='warning')?.error);
  if(scenario==='unsupported')assert.equal(result.type,'failed');
  else if(scenario==='normal'){
+   assert.equal(result.engine,'Rust/Wasm');
    assert.equal(result.n,164606);
    const send=(type,id)=>onmessage({data:{type,id}});
    send('memory');

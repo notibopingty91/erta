@@ -45,10 +45,11 @@ export class Activity extends Fallback {
       worker.onmessage=({data:m})=>{
         if(this.worker!==worker)return;
         this.health.message(m);
+        if(m.type==='engineFallback')this.health.report('Repli JavaScript',m.error);
         if(m.type==='warning')this.health.report('Données',m.error);
         if(m.type==='instrument')return this.kit?.message(m);
         if(m.type==='failed')return failed(m.error);
-        if(m.type==='ready'){this.n=m.n;this.max=m.max;this.kit?.held?.ready?.()}
+        if(m.type==='ready'){this.engine=m.engine;this.n=m.n;this.max=m.max;this.kit?.held?.ready?.()}
         if(m.type==='punishment')this.threat=performance.now()+1200;
         if(m.type==='sugar')this.fed=performance.now()+1650;
         if(m.type==='sample'){

@@ -26,7 +26,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+      - run: rustup toolchain install 1.85.1 --profile minimal --target wasm32-unknown-unknown
+      - run: RUSTUP_TOOLCHAIN=1.85.1 node tools/build_wasm.mjs --check
       - run: for t in tools/test_*.mjs; do node "$t" || exit 1; done
+      - run: ERTA_RUST=1 node tools/test_learning.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 35

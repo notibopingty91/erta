@@ -35,7 +35,7 @@ export class Signals {
         this.power=m.power;this.hz=m.hz;this.phase=1000-m.hz;
         this.end=c.now+m.ms;
         if(m.op==='inhibit'){
-          const mask=c.attenuation=new Float32Array(c.net.n);
+          const mask=c.attenuation=c.engine?.arrays.mask.fill(0)??new Float32Array(c.net.n);
           for(const i of this.ids)mask[i]=m.power;
         }
         c.instrument=this;

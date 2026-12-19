@@ -1,8 +1,9 @@
 import {Circuit} from '../circuit.mjs';
+import {rustEngine} from '../rust-engine.mjs';
 import {net} from './network.mjs';
 import assert from 'node:assert/strict';
 for(const size of [7140,net.n/2,net.n]){
-  const c=new Circuit(net);c.resize(size);
+  const c=new Circuit(net,false,process.env.ERTA_RUST?rustEngine(net):null);c.resize(size);
   const play=id=>{
     c.stimulate(id);
     const r=c.advance(800);

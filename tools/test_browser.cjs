@@ -42,6 +42,7 @@ fs.mkdirSync(dir,{recursive:true});
   const start=await p.evaluate(()=>state.sample.now);
   await p.waitForFunction(t=>state.sample.now>=t,start+(long?600000:11000),{timeout:long?1200000:120000});
   const idle=await snapshot('idle');
+  assert.equal(await p.evaluate(()=>state.engine),'Rust/Wasm');
   assert.equal(idle.mode,'seat');assert(idle.n>=7140);
   await p.keyboard.press('v');
   await p.evaluate(async()=>{

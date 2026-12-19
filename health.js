@@ -57,6 +57,7 @@ export function installHealth(state,canvas){
     const mode=state.dead?'morte':state.dying?'atterrissage':state.free?state.motion.mode:'attachée';
     panel.textContent=[
       'Santé · '+mode+' · '+state.n+' neurones',
+      'Calcul · '+(state.engine||'en attente'),
       'Worker '+(age===null?'en attente':Math.round(age)+' ms')+' · '+(age>1500?0:h.rate).toFixed(1)+' éch/s',
       'Audio envoyé '+h.audio.toFixed(3)+' · rendu '+(state.fps||'—')+' fps',
       ...h.errors

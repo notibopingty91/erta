@@ -32,11 +32,18 @@ export function decode(meta,bytes){
   return {ptr,to,weights,get,columns,n,compact:meta.compact};
 }
 export class Circuit {
-  constructor(net,small=false){
+  constructor(net,small=false,engine=null){
+    this.engine=engine;
+    const a=engine?.arrays;
+    if(engine){
+      net=engine.net;
+      a.decay.set(decay);
+      a.current.set(current);
+    }
     this.net=net;
     const {get,ptr,to}=net;
     const n=net.n;this.n=small?net.compact:n;
-    this.sign=new Int8Array(n);
+    this.sign=a?.sign??new Int8Array(n);
     const groups=this.groups={plus:[],minus:[],touch:[],motor:[]};
     for(let i=0;i<n;i++){
       const type=get('type',i),role=get('role',i);
@@ -53,14 +60,14 @@ export class Circuit {
       const type=get('type',i);
       if(['ORN_DM1','ORN_VA2','DM1_lPN','VA2_adPN'].includes(type))groups[type].push(i);
     }
-    this.silent=new Uint8Array(n);this.forced=[];
+    this.silent=a?.silent??new Uint8Array(n);this.forced=[];
     groups.touch=[...groups.antenna,...groups.leg,...groups.wing];
     groups.motor=[...groups.wingMotor,...groups.legMotor,...groups.proboscis];
     // No direct sensory -> KC edges here. Disjoint deterministic 6.25% patterns.
     const kc=[...groups.KC].sort((a,b)=>hash(get('bodyId',a))-hash(get('bodyId',b)));
     const k=Math.round(kc.length/16);
     this.patterns=Array.from({length:6},(_,i)=>kc.slice(k*i,k*(i+1)));
-    this.gain=new Float32Array(to.length).fill(1);
+    this.gain=a?.gain??new Float32Array(to.length);
     // Compartment proxy: direct DAN -> MBON targets, PAM-dominant by synapse count.
     const balance=new Int32Array(n);
     this.targets=new Map();this.aversive=new Map();
@@ -80,20 +87,20 @@ export class Circuit {
       if(balance[to[j]]!==0){source.push(i);edge.push(j)}
     this.balance=balance;
     this.source=Uint32Array.from(source);this.edge=Uint32Array.from(edge);
-    this.spikes=new Uint32Array(n);
-    this.v=new Float32Array(n);
-    this.g=new Float32Array(n);
-    this.until=new Int32Array(n);
-    this.ring=new Uint32Array(n*delay);
-    this.count=new Uint32Array(delay);
-    this.active=new Uint32Array(n);
-    this.stamp=new Int32Array(n);
-    this.live=new Uint8Array(n);
+    this.spikes=a?.spikes??new Uint32Array(n);
+    this.v=a?.v??new Float32Array(n);
+    this.g=a?.g??new Float32Array(n);
+    this.until=a?.until??new Int32Array(n);
+    this.ring=a?.ring??new Uint32Array(n*delay);
+    this.count=a?.count??new Uint32Array(delay);
+    this.active=a?.active??new Uint32Array(n);
+    this.stamp=a?.stamp??new Int32Array(n);
+    this.live=a?.live??new Uint8Array(n);
     this.used=0;
-    this.valence=new Uint8Array(n);
+    this.valence=a?.valence??new Uint8Array(n);
     for(const i of groups.plus)this.valence[i]=1;
     for(const i of groups.minus)this.valence[i]=2;
-    this.last=new Int32Array(n).fill(-1e8);
+    this.last=a?.last??new Int32Array(n);
     this.mod=new Uint8Array(n);
     this.now=0;
     this.activeUntil=0;
@@ -218,7 +225,9 @@ export class Circuit {
     const {n,v,g,until,sign,gain,ring,spikes,last,groups:r}=this;
     const drug=this.input.drug, threshold=7+drug*3, inhibition=1+drug*.55;
     const events=[];
-    spikes.fill(0);
+    const engine=this.engine;
+    if(engine)engine.arrays.stats.fill(0);
+    spikes.fill(0,0,n);
     for(let end=this.now+ms;this.now<end;this.now++){
       if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual||this.input.free||this.forced.length||this.now<this.songEnd)
         this.activeUntil=this.now+500;
@@ -228,6 +237,9 @@ export class Circuit {
         continue;
       }
       this.drive();
+      if(engine){
+        engine.tick(this,threshold,inhibition);
+      }else{
       const step=this.now,slot=step%delay, base=slot*v.length;
       const {active,live,count,valence}=this;
       for(let q=0;q<count[slot];q++){
@@ -270,6 +282,7 @@ export class Circuit {
         }else active[kept++]=i;
       }
       this.used=kept;
+      }
       const trial=this.trial;
       if(trial&&this.now-trial.start===799){
         const plus=trial.plus/r.plus.length/.8, minus=trial.minus/r.minus.length/.8;
@@ -280,7 +293,15 @@ export class Circuit {
     const total=group=>group.reduce((sum,i)=>sum+spikes[i],0);
     const rate=group=>total(group)*1000/ms/group.length;
     const hz=[r.auditory,r.visual,r.touch,r.motor].map(rate);
-    hz.push(spikes.reduce((a,b)=>a+b,0)*1000/ms/n);
+    let fired=0;
+    if(engine){
+      const a=engine.arrays;
+      fired=a.stats[0];
+      for(let j=0;j<Math.min(300,fired)*2;j+=2)events.push([a.events[j],a.events[j+1]]);
+    }else{
+      for(let i=0;i<n;i++)fired+=spikes[i];
+    }
+    hz.push(fired*1000/ms/n);
     return {hz,events,song:this.now<this.songEnd&&total(r.pIP10)>0,olf:[total(r.ORN_DM1)+total(r.ORN_VA2),total(r.DM1_lPN)+total(r.VA2_adPN),total(r.KC)],dn:total(r.descending),giant:total(r.DNp01),touch:rate(r.touch),
       turn:r.L.length&&r.R.length?(rate(r.L)-rate(r.R))*.1:0,back:total(r.MDN)>0,wing:rate(r.wingMotor),leg:rate(r.legMotor),
       mouth:rate(r.proboscis),result:this.result};
