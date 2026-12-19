@@ -53,7 +53,12 @@ export class Activity extends Fallback {
         if(m.type==='punishment')this.threat=performance.now()+1200;
         if(m.type==='sugar')this.fed=performance.now()+1650;
         if(m.type==='sample'){
-          this.events=this.events.filter(([at])=>at>m.now-3000).concat(m.events);
+          // Events arrive in simulation order. Expire the prefix in place instead
+          // of rebuilding up to 18,000 entries at every 50 ms sample.
+          let expired=0;
+          while(expired<this.events.length&&this.events[expired][0]<=m.now-3000)expired++;
+          if(expired)this.events.splice(0,expired);
+          this.events.push(...m.events);
           this.observeMotor(m.hz[3],0.05);
           const previous=this.sample;
           this.labSample?.(m);

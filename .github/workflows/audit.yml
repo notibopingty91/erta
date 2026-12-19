@@ -68,6 +68,7 @@ jobs:
             node tools/test_browser.cjs
           fi
           if [ "$BROWSER" = chromium ]; then
+            node tools/test_mobile.cjs
             node tools/test_volume.cjs
             node tools/test_layout.cjs
             node tools/test_odor.cjs

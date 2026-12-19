@@ -1,4 +1,5 @@
 import {installHealth} from './health.js';
+import {mobile} from './mobile.js';
 import {feather} from './feather.js';
 import {bitter} from './bitter.js';
 import {probe} from './probe.js';
@@ -18,14 +19,14 @@ import { specimen } from './specimen.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas=$('#scene');
-const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
+const context=canvas.getContext('webgl2',{alpha:true,antialias:!mobile,powerPreference:mobile?'default':'high-performance'});
 if(!context) throw Error('WebGL 2 requis');
 const debug=context.getExtension('WEBGL_debug_renderer_info');
 const software=debug && /swiftshader|llvmpipe|software/i.test(context.getParameter(debug.UNMASKED_RENDERER_WEBGL));
 const renderer=new T.WebGLRenderer({canvas,context,alpha:true});
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
-renderer.shadowMap.autoUpdate=true;
+renderer.shadowMap.autoUpdate=!mobile;
 renderer.shadowMap.needsUpdate=true;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.13;
@@ -69,7 +70,7 @@ scene.add(new T.HemisphereLight(0xfff1de,0xd1ae92,1.56));
 const lamp=attach(scene,new T.SpotLight(0xffe6cc,15,7,1.23,.86,1.68),[.15,4.48,-.35]);
 lamp.target=attach(scene,new T.Object3D(),[.215,.863,.114]);
 lamp.castShadow=true;
-lamp.shadow.mapSize.setScalar(software?512:1024);
+lamp.shadow.mapSize.setScalar(software||mobile?512:1024);
 lamp.shadow.bias=-.0004;
 lamp.shadow.normalBias=.014;
 lamp.shadow.camera.near=.20;
@@ -103,15 +104,16 @@ $('#follow').onclick=()=>{
   $('#follow').setAttribute('aria-pressed',String(!!saved));
 };
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let budget=software?340000:2100000;
+const ceiling=mobile?720000:2100000;
+let budget=software?340000:mobile?480000:ceiling;
 function resize() {
-  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight))));
+  renderer.setPixelRatio(Math.min(mobile?1.35:1.65,devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight))));
   renderer.setSize(innerWidth,innerHeight,false);
   camera.aspect=innerWidth/innerHeight;
   camera.fov=64+Math.max(0,Math.min(31,27/camera.aspect-24));
   camera.updateProjectionMatrix();
 }
-if(software){
+if(software||mobile){
   // Keep the lights and shadow receivers, simplify specular shading on CPU-only devices.
   const surfaces=new Map();
   scene.traverse(o=>{
@@ -138,7 +140,11 @@ let frames=0, measured=start,invalid=start+3000,stable=0;
 for(const event of ['resize','fullscreenchange','visibilitychange','blur','focus']){
   addEventListener(event,()=>{invalid=performance.now()+2500;stable=0;state.worker?.postMessage({type:'frame',valid:false})});
 }
-let last=start, fence=null, travel=0;
+let last=start, fence=null, travel=0,nextShadow=0;
+if(mobile)document.addEventListener('visibilitychange',()=>{
+  state.worker?.postMessage({type:'pause',hidden:document.hidden});
+  last=measured=performance.now();frames=0;
+});
 function render(now){
   const elapsed=Math.max(0,(now-start)/1000);
   const dt=T.MathUtils.clamp((now-last)/1000,0,.32);
@@ -185,6 +191,10 @@ function render(now){
     lampFill.intensity=3.9*pulse;
   }
   eyes(elapsed);
+  if(mobile&&now>=nextShadow){
+    renderer.shadowMap.needsUpdate=true;
+    nextShadow=now+(state.free?65:120);
+  }
   renderer.render(scene,camera);
   kit.render(dt,elapsed);
   if(state.photo){state.photo();state.photo=null}
@@ -201,7 +211,7 @@ function render(now){
     // Adjust fill cost only on GPU, retaining full-resolution controls and charts.
     if(!software&&!document.hidden&&elapsed>4){
       const pixels=canvas.width*canvas.height;
-      const next=fps<30?Math.max(500000,pixels*.76):fps>45?Math.min(2100000,budget*1.14):budget;
+      const next=fps<30?Math.max(mobile?180000:500000,Math.min(budget,pixels)*.76):fps>45?Math.min(ceiling,budget*1.14):budget;
       if(next!==budget){budget=next;resize()}
     }
     frames=0;measured=now;

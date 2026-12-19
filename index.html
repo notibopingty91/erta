@@ -74,6 +74,12 @@
       <div id="sample">Bocal vide</div>
     </div>
     <div id="notice" role="status"></div>
+    <div id="stick" hidden role="group" aria-label="Joystick de déplacement"><span></span></div>
+    <nav id="touchTabs" aria-label="Commandes tactiles" hidden>
+      <button data-panel="walk" aria-controls="stick">Déplacer</button>
+      <button data-panel="fly" aria-controls="controls">Mouche</button>
+      <button data-panel="audio" aria-controls="music">Lecteur</button>
+    </nav>
     <footer>
       <section id="controls">
         <div id="pad" hidden aria-label="Déplacement">
@@ -124,7 +130,8 @@
     <dialog>
       <button id="close" aria-label="Fermer">×</button>
       <h2>Bloc opératoire 07</h2>
-      <p>Clique dans la salle pour viser. Échap libère la souris. Avance avec ZQSD (WASD sur clavier anglais) et maintiens Maj pour courir. Sur écran tactile, glisse pour regarder et ouvre les commandes de déplacement.</p>
+      <p>Clique dans la salle pour viser. Échap libère la souris. Avance avec ZQSD (WASD sur clavier anglais) et maintiens Maj pour courir.</p>
+      <p>Sur mobile, choisis Déplacer et guide le joystick avec le pouce gauche. Glisse l’autre doigt pour regarder et touche un objet pour interagir. Mouche affiche les actions et Lecteur ouvre les commandes audio. Le premier démarrage utilise le réseau Léger. Pour charger le réseau complet, ouvre Apprentissage et touche Léger pour passer en Auto.</p>
       <p>Vise la mouche et clique ou appuie sur E. Pour activer un effet, choisis une seringue sur le chariot ou avec 1 ou 2, puis clique sur la mouche. X annule la sélection ou l’effet.</p>
       <p>F libère la mouche ou la ramène. C change la sortie virtuelle. En vol, le son passe par les enceintes. V déroule l’écran, K contrôle la lecture et Y affiche les commandes YouTube.</p>
       <p>L demande le partage de l’onglet avec le son. Seul l’audio est analysé localement, sans enregistrement ni seconde diffusion. Sans partage, le rythme est simulé. R passe le lecteur à 100 %.</p>

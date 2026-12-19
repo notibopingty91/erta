@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mobile} from './mobile.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -14,7 +15,7 @@ export function texture(w,h,draw) {
   draw(canvas.getContext('2d'), w,h);
   const t = new T.CanvasTexture(canvas);
   t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = mobile?1:4;
   return t;
 }
 export function attach(parent, item, xyz) {
@@ -30,22 +31,22 @@ export function mesh(parent, geometry, material, pos=[0,0,0]) {
   return m;
 }
 export const box = (g,m,x,y,z,w,h,d,r=0) =>
-  mesh(g,r ? new RoundedBoxGeometry(w,h,d,2,r) : new T.BoxGeometry(w,h,d),m,[x,y,z]);
+  mesh(g,r ? new RoundedBoxGeometry(w,h,d,mobile?1:2,r) : new T.BoxGeometry(w,h,d),m,[x,y,z]);
 export const panel = (g,m,x,y,z,w,h) => mesh(g,new T.PlaneGeometry(w,h),m,[x,y,z]);
 export function ball(g,m,x,y,z,a,b=a,c=a) {
-  const obj=mesh(g,new T.SphereGeometry(1,28,18),m,[x,y,z]);
+  const obj=mesh(g,new T.SphereGeometry(1,mobile?16:28,mobile?12:18),m,[x,y,z]);
   obj.scale.set(a,b,c);
   return obj;
 }
 export const cyl=(g,m,x,y,z,r,h,top=r,n=32) =>
-  mesh(g,new T.CylinderGeometry(top,r,h,n),m,[x,y,z]);
+  mesh(g,new T.CylinderGeometry(top,r,h,mobile?Math.min(n,18):n),m,[x,y,z]);
 export function rod(g,m,a,b,r,r2=r,n=12) {
   const dir=V(b).sub(V(a));
   const obj=cyl(g,m,...V(a).lerp(V(b),.5).toArray(),r,dir.length(),r2,n);
   obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());
   return obj;
 }
-export const ring=(g,m,x,y,z,r,t)=>mesh(g,new T.TorusGeometry(r,t,8,36),m,[x,y,z]);
+export const ring=(g,m,x,y,z,r,t)=>mesh(g,new T.TorusGeometry(r,t,mobile?6:8,mobile?24:36),m,[x,y,z]);
 export const tube=(g,m,points,r,n=28)=>mesh(g,new T.TubeGeometry(
   new T.CatmullRomCurve3(points.map(V)),n,r,8),m);
 

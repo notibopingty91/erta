@@ -4,6 +4,20 @@
 
 Salle de cinéma privée générée dans le navigateur. Les objets et la mouche sont modélisés en Three.js. La mouche est pilotée par une simulation électrique sur les neurones tracés et classés du connectome anatomique MaleCNS v1.0. Les courbes proviennent des décharges calculées. La géométrie OBJ est indépendante du réseau et ses zones colorées servent de légende visuelle.
 
+## Sur téléphone
+
+Ouvre [le cinéma](https://notibopingty91.github.io/erta/) avec WebGL 2. Au premier lancement sur écran tactile, le mode **Léger** ne télécharge que 614 377 octets de données MaleCNS (9 140 neurones). L’onglet **Mouche** regroupe les actions. Dans **Déplacer**, guide le joystick d’un pouce et glisse l’autre sur la scène pour tourner la caméra. Touche les objets pour interagir. **Lecteur** ouvre le panneau audio. Le partage d’onglet dépend du navigateur et l’audio reste simulé si cette fonction manque.
+
+Pour charger jusqu’à 164 606 neurones, ouvre **Apprentissage** et touche **Léger** pour passer en **Auto**. Le téléchargement des données complètes représente environ 22,2 Mo compressés et demande davantage de mémoire en fonctionnement. Le choix du mode léger est mémorisé. Les poids appris passent au grand réseau. Revenir au mode Léger réduit le calcul, mais le grand réseau déjà chargé reste disponible en mémoire jusqu’au rechargement. Sur mobile, le calcul du worker se met en pause en arrière-plan, les effets temporisés de la salle suivent toujours l’horloge réelle.
+
+La qualité tactile adapte la résolution du rendu sans réduire celle du texte. Elle allège la géométrie, simplifie les reflets, supprime le multisampling et actualise les ombres de 512 px à fréquence réduite. Les lampes, la perspective et les deux capteurs visuels restent actifs.
+
+## Moteur Rust et WebAssembly
+
+Le worker utilise `rust/kernel.rs` pour propager les impulsions et intégrer les neurones actifs. Le contrôleur JavaScript gère les entrées, la plasticité et le jeu. Les deux accèdent aux mêmes tableaux dans une mémoire WebAssembly privée au worker. Le module compilé est fourni dans `rust/kernel.mjs` en base64, utilisable sur un hébergement statique. Aucun outil Rust à installer pour jouer. Si le module ne démarre pas, le worker reprend le calcul en JavaScript. [Le diagnostic](https://notibopingty91.github.io/erta/?debug=1) indique le moteur réellement sélectionné.
+
+Pour reconstruire le module, installer la cible avec `rustup toolchain install 1.85.1 --profile minimal --target wasm32-unknown-unknown`, puis exécuter `RUSTUP_TOOLCHAIN=1.85.1 node tools/build_wasm.mjs`. Ajouter `--check` pour comparer le binaire généré au fichier versionné. `node tools/test_rust.mjs` compare l’état des deux moteurs, les décharges et les gains. `ERTA_RUST=1 node tools/test_learning.mjs` teste l’apprentissage en Rust. `node tools/bench.mjs` mesure la médiane de trois essais par moteur après préchauffage, en millisecondes par seconde simulée, audio à 1 et vision à 45 Hz. Lancer `node tools/test_mobile.cjs` avec le serveur local sur le port 8000 pour rejouer le scénario tactile Chromium. Cette émulation ne mesure pas les performances d’un appareil physique.
+
 ## Salle de projection
 
 La mouche repose sur le coussin du fauteuil en cuir, face au grand écran. La vue initiale surplombe le dossier pour garder la mouche visible. En avançant ou en contournant le siège, la caméra revient à hauteur de joueur. V déroule la vidéo sur le mur et M agrandit le moniteur. Les deux fioles extérieures du plateau en bois servent de bocaux d’odeurs.

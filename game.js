@@ -4,6 +4,7 @@ import * as T from 'three';
 import {Activity,effects} from './activity.js';
 import {Listening} from './audio.js';
 import {video,nativeView} from './player.js';
+import {touchControls} from './mobile.js';
 
 const $=s=>document.querySelector(s);
 const setText=(selector,txt)=>{const el=$(selector);if(el.textContent!==txt)el.textContent=txt};
@@ -38,6 +39,7 @@ export function walk(pos,dx,dz) {
 }
 export function game(camera,fly,items,graph) {
   const state=new Activity(), ears=new Listening();
+  const axis=touchControls();
   learning(state);
   const canvas=$('#scene'),keys=new Set(), pad=new Set();
   const ray=new T.Raycaster();
@@ -126,19 +128,20 @@ export function game(camera,fly,items,graph) {
   canvas.onpointerdown=e=>{
     if(e.button!==0)return;
     if(locked()){interact(0,0);return}
-    drag={x:e.clientX,y:e.clientY,moved:false};
+    if(drag)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
     canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove=e=>{
-    if(!drag||locked())return;
+    if(!drag||drag.id!==e.pointerId||locked())return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.moved && Math.abs(dx)+Math.abs(dy)<4)return;
-    drag={x:e.clientX,y:e.clientY,moved:true};
+    drag.x=e.clientX;drag.y=e.clientY;drag.moved=true;
     look(dx*1.7,dy*1.7);
   };
-  canvas.onpointercancel=()=>drag=null;
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
   canvas.onpointerup=e=>{
-    if(!drag)return;
+    if(!drag||drag.id!==e.pointerId)return;
     const click=!drag.moved;
     drag=null;
     if(!click||locked())return;
@@ -223,8 +226,8 @@ export function game(camera,fly,items,graph) {
   function tick(dt){
     const now=time();
     if(!preview() && !$('dialog').open){
-      const f=Number(pressed('KeyW'))-Number(pressed('KeyS'));
-      const r=Number(pressed('KeyD'))-Number(pressed('KeyA'));
+      const f=Number(pressed('KeyW'))-Number(pressed('KeyS'))+axis.forward;
+      const r=Number(pressed('KeyD'))-Number(pressed('KeyA'))+axis.right;
       const angle=camera.rotation.y;
       const speed=(pressed('ShiftLeft')||pressed('ShiftRight')||run?4.1:1.85)*dt/Math.max(1,Math.hypot(f,r));
       if(f||r){
@@ -233,7 +236,7 @@ export function game(camera,fly,items,graph) {
         const center=clamp(2.4-Math.abs(camera.position.x),0,1);
         camera.position.y=2.246+1.414*rear*center;
       }
-      walk(camera.position,(r*Math.cos(angle)-f*Math.sin(angle))*speed,(-f*Math.cos(angle)-r*Math.sin(angle))*speed);
+      if(f||r)walk(camera.position,(r*Math.cos(angle)-f*Math.sin(angle))*speed,(-f*Math.cos(angle)-r*Math.sin(angle))*speed);
     }
     camera.updateMatrixWorld();
     const sound=ears.sample(now,video.playing,video.volume);

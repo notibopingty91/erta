@@ -1,3 +1,4 @@
+import {mobile} from './mobile.js';
 const $=id=>document.getElementById(id);
 const names=['A · Pulsations graves','B · Tonalité médium','C · Train d’impulsions',
   'D · Antenne','E · Aile','F · Patte','G · DM1','H · VA2'];
@@ -24,14 +25,16 @@ function synth(id){
 export function learning(state){
   state.unlock=unlock;
   let selected=0;
-  state.mode='Auto';
+  state.mode=mobile?'Léger':'Auto';
+  state.limit=164606;
   try{state.limit=Number(localStorage.getItem('stableK'))||164606;
-    if(localStorage.getItem('light')==='1')state.mode='Léger';
+    const pref=localStorage.getItem('light');
+    if(pref!==null)state.mode=pref==='1'?'Léger':'Auto';
   }catch(e){state.health.report('Stockage',e)}
   const display=()=>{
     if(!state.n)return;
     $('network').textContent='Neurones '+state.n.toLocaleString('fr-FR')+' sur 164 606 · '+(state.fps||'—')+' fps · '+state.mode;
-    $('network').title='Calcul '+Math.round((state.sample?.busy||0)*100)+' %';
+    $('network').title=state.engine+' · Calcul '+Math.round((state.sample?.busy||0)*100)+' %';
   };
   setInterval(display,400);
   const set=text=>$('protocol').textContent=text;
@@ -47,7 +50,7 @@ export function learning(state){
     state.labMessage?.(m);
     switch(m.type){
       case 'progress':$('loading').value=m.value;$('loading').hidden=m.value===1;return;
-      case 'warning':state.mode='Léger';$('loading').title=m.error;break;
+      case 'warning':state.mode='Léger';$('limit').hidden=true;$('loading').title=m.error;break;
       case 'ready':
         $('limit').max=m.max;$('limit').value=m.n;
         $('network').textContent='MaleCNS · '+m.n.toLocaleString('fr-FR')+' neurones';
@@ -85,6 +88,10 @@ export function learning(state){
   function configure(){
     if(!state.worker)return connect();
     $('limit').hidden=state.mode!=='Manuel';
+    if(state.max===9140&&state.mode!=='Léger'){
+      $('loading').value=0;$('loading').hidden=false;
+      set('Chargement du réseau complet…');
+    }
     if(state.mode==='Manuel')$('limit').value=state.n;
     try{localStorage.setItem('light',state.mode==='Léger'?'1':'0')}catch(e){state.health.report('Stockage',e)}
     state.worker.postMessage({type:'mode',mode:state.mode,k:state.mode==='Manuel'?state.n:state.limit});
