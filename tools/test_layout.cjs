@@ -14,6 +14,13 @@ const assert=require('node:assert/strict');
     const r=document.querySelector('#readout'),style=getComputedStyle(r);
     const bad=Array.from(document.querySelectorAll('header button')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.id);
     if(r.scrollHeight>r.clientHeight+1&&(style.overflowY==='hidden'||style.pointerEvents==='none'))bad.push('readout');
+    const h=document.querySelector('#health');
+    h.hidden=false;h.textContent='Santé\nWorker\nAudio';
+    if(h.getClientRects().length)bad.push('health overlaps readout');
+    r.hidden=true;
+    const rect=h.getBoundingClientRect(),network=document.querySelector('#network').getBoundingClientRect();
+    if(!rect.width||rect.left<network.right&&rect.top<network.bottom)bad.push('health');
+    r.hidden=false;
     return bad.map(id=>[innerWidth,id]);
    }));
   }

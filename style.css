@@ -218,3 +218,8 @@ dialog{max-height:90dvh}
 @media(max-height:635px){
  #readout{top:52px;max-height:calc(55dvh - 55px);overflow-y:auto;pointer-events:auto;overscroll-behavior:contain}
 }
+main:has(#readout:not([hidden]),#instruments:not([hidden]),#projection.preview) #health{display:none}
+@media(max-width:760px){
+ #health{top:135px;max-height:min(28vh,calc(56dvh - 138px))}
+ main:has(#kit:not([hidden]),#lab:not([hidden])) #health{display:none}
+}
