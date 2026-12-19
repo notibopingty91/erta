@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   node:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Télécharger exactement la révision testée
@@ -28,7 +28,7 @@ jobs:
           node-version: '24'
       - run: for t in tools/test_*.mjs; do node "$t" || exit 1; done
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
