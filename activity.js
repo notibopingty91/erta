@@ -1,3 +1,4 @@
+import {Health} from './health.js';
 import {Motion} from './motion.mjs';
 import {Fallback} from './fallback.js';
 export {effects} from './fallback.js';
@@ -7,6 +8,7 @@ const mix=(x,y,k)=>x+(y-x)*k;
 
 export class Activity extends Fallback {
   motion=new Motion();
+  health=new Health();
   lowMotorSeconds=0;
   dying=false;
   motorRate=0;
@@ -33,15 +35,19 @@ export class Activity extends Fallback {
     this.response=this.fed=this.reach=this.drop=this.wing=this.leg=0;
     this.channels.fill(0);
     const failed=error=>{
+      this.health.report("Worker",error);
       this.worker?.terminate();
       this.worker=null;this.n=0;this.training=false;this.sample=null;
       notify({type:'failed',error});
     };
     try{
       const worker=this.worker=new Worker(new URL('./neural-worker.js',import.meta.url),{type:'module'});
-      worker.onerror=e=>{e.preventDefault();failed(e.message)};
+      worker.onerror=e=>{e.preventDefault();if(this.worker===worker)failed(e.message)};
+      worker.onmessageerror=()=>{if(this.worker===worker)failed("Message illisible")};
       worker.onmessage=({data:m})=>{
         if(this.worker!==worker)return;
+        this.health.message(m);
+        if(m.type==='warning')this.health.report('Données',m.error);
         if(m.type==='instrument')return this.kit?.message(m);
         if(m.type==='failed')return failed(m.error);
         if(m.type==='ready'){this.n=m.n;this.max=m.max;this.kit?.held?.ready?.()}
@@ -98,8 +104,9 @@ export class Activity extends Fallback {
 
     if(t-this.lastInput>=.033){
       this.lastInput=t;
+      this.health.audio=clamp(.65*sound.level+.36*sound.bass+.55*sound.peak);
       this.worker.postMessage({type:'input',input:{
-        audio:clamp(.65*sound.level+.36*sound.bass+.55*sound.peak),
+        audio:this.health.audio,
         visual:Math.max(this.optic||0,this.lowered?15:0),free:this.free,dust:this.motion.dust>.8,drug:2.4*calm-alert
       }});
     }

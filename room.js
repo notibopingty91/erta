@@ -1,3 +1,4 @@
+import {installHealth} from './health.js';
 import {feather} from './feather.js';
 import {bitter} from './bitter.js';
 import {probe} from './probe.js';
@@ -92,6 +93,7 @@ camera.lookAt(0,2.58,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
 instruments(state,canvas);
+installHealth(state,canvas);
 const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe,bitter,feather]);
 const eyes=retina(renderer,scene,fly,state);
 let saved=null;
@@ -192,7 +194,7 @@ function render(now){
     const valid=now>invalid&&!document.hidden&&document.hasFocus()&&!document.fullscreenElement;
     state.worker?.postMessage({type:'frame',fps,valid});
     if(valid&&state.n&&state.mode==='Auto'&&fps>=30&&state.sample?.busy<.6){
-      if(stable===state.n)try{localStorage.setItem('stableK',state.limit=stable)}catch{}
+      if(stable===state.n)try{localStorage.setItem('stableK',state.limit=stable)}catch(e){state.health.report('Stockage',e)}
       stable=state.n;
     }else stable=0;
     // Adjust fill cost only on GPU, retaining full-resolution controls and charts.

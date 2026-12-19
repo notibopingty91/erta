@@ -207,3 +207,6 @@ dialog{max-height:90dvh}
 #kit #useRow{position:sticky;bottom:-10px;background:#09120f;padding:6px 0}
 #kit #activate{color:#152410;background:var(--green)}
 #kit #stimLog{max-height:120px;overflow:auto}
+#health,#fault{position:fixed;z-index:12;max-width:92vw;height:auto;padding:9px 13px;border:var(--rim);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 monospace}
+#health{top:73px;right:var(--edge);background:#07120ff5;color:var(--green);width:305px;max-height:34vh;overflow:auto}
+#fault{top:18%;left:50%;transform:translateX(-50%);background:#241913;color:#ffdbab;width:max-content}

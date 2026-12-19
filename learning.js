@@ -5,7 +5,7 @@ let context;
 function unlock(){
   if(!globalThis.AudioContext)return;
   context??=new AudioContext();
-  if(context.state==='suspended')context.resume().catch(()=>{});
+  if(context.state==='suspended')context.resume();
 }
 function synth(id){
   if(id>=3||!context)return;
@@ -27,7 +27,7 @@ export function learning(state){
   state.mode='Auto';
   try{state.limit=Number(localStorage.getItem('stableK'))||164606;
     if(localStorage.getItem('light')==='1')state.mode='Léger';
-  }catch{}
+  }catch(e){state.health.report('Stockage',e)}
   const display=()=>{
     if(!state.n)return;
     $('network').textContent='Neurones '+state.n.toLocaleString('fr-FR')+' sur 164 606 · '+(state.fps||'—')+' fps · '+state.mode;
@@ -86,7 +86,7 @@ export function learning(state){
     if(!state.worker)return connect();
     $('limit').hidden=state.mode!=='Manuel';
     if(state.mode==='Manuel')$('limit').value=state.n;
-    try{localStorage.setItem('light',state.mode==='Léger'?'1':'0')}catch{}
+    try{localStorage.setItem('light',state.mode==='Léger'?'1':'0')}catch(e){state.health.report('Stockage',e)}
     state.worker.postMessage({type:'mode',mode:state.mode,k:state.mode==='Manuel'?state.n:state.limit});
     refresh();display();
   }

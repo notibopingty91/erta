@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {Activity} from '../activity.js';
+globalThis.Worker=class {postMessage(){} terminate(){}};
+const a=new Activity();
+a.connect(false,()=>{});
+const w=a.worker;
+w.onmessage({data:{type:'ready',n:9140,max:9140}});
+a.tick(1,.05,{level:.16,bass:.14,peak:.11},true);
+assert.equal(a.health.audio,.2149);
+assert.ok(a.health.last>=0);
+w.onmessageerror({});
+assert.equal(a.n,0);
+assert.ok(a.health.errors.length);
+a.connect(false,()=>{});
+w.onerror({preventDefault(){},message:'old worker'});
+assert.ok(a.worker);
+console.log('health OK');

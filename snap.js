@@ -7,7 +7,7 @@ let audio,noise;
 export function sound(){
   if(!window.AudioContext)return;
   audio??=new AudioContext();
-  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  if(audio.state==='suspended')audio.resume();
   return audio;
 }
 function crack(point,power){
