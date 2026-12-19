@@ -18,7 +18,14 @@ export class Listening {
       const track=stream.getAudioTracks()[0];
       if(!track || track.readyState!=='live' || !stream.active) throw Error();
       context=new AudioContext();
-      await context.resume();
+      // The chooser may stay open indefinitely. Only bound the subsequent audio start.
+      let timer;
+      try{
+        await Promise.race([context.resume(),new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error('Audio suspendu')),10000);
+        })]);
+      }finally{clearTimeout(timer)}
+      if(track.readyState!=='live'||!stream.active)throw Error('Partage terminé');
       const input=context.createMediaStreamSource(stream);
       const analyser=context.createAnalyser();
       analyser.fftSize=2048;
