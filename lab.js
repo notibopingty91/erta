@@ -15,7 +15,7 @@ function memory(write,value){
    };
  });
 }
-export function instruments(state,canvas){
+export function instruments(state,canvas,scents){
  const panel=document.createElement('section');panel.id='instruments';panel.hidden=true;
  document.querySelector('main').append(panel);
  panel.innerHTML=`
@@ -70,7 +70,9 @@ export function instruments(state,canvas){
  $('punish').onclick=()=>send('punish');
  for(const id of ['silence','force','normal'])$(id).onclick=()=>send('perturb',{type:id==='normal'?'':$('targetType').value.trim(),action:id});
  state.smell=id=>{
-   state.odourGoal={x:-3.39,z:-3.46};send('play',id);
+   const jar=scents[id-6];
+   const {x,z}=jar.getWorldPosition(jar.position.clone());
+   state.odourGoal={x,z};send('play',id);
    note(id===6?'Bocal DM1 · ouvert':'Bocal VA2 · ouvert');
    clearTimeout(state.odorTimer);state.odorTimer=setTimeout(()=>state.odourGoal=null,3000);
  };

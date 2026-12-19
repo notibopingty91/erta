@@ -12,7 +12,7 @@ import { projection } from './projector.js';
 import { monitor } from './monitor.js';
 import { group,box,shadow,bake,attach,rnd,texture,steel,enamel,iron,gold,pi,V } from './studio.js';
 import { basement,spots } from './basement.js';
-import { chair,consoleUnit,cart,speakers } from './furniture.js';
+import { chair,consoleUnit,cart,speakers,scents } from './furniture.js';
 import { sampleJar } from './brain.js';
 import { specimen } from './specimen.js';
 
@@ -92,7 +92,7 @@ camera.rotation.order='YXZ';
 camera.lookAt(0,2.58,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
-instruments(state,canvas);
+instruments(state,canvas,scents);
 installHealth(state,canvas);
 const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe,bitter,feather]);
 const eyes=retina(renderer,scene,fly,state);
