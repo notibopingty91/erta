@@ -98,6 +98,11 @@ const assert=require('node:assert/strict');
   const touch=await p.evaluate(async()=>{
     select('feather');
     const f=r.fly,result=[];
+    // The cinema starts behind the headrest. Inspect the exposed side of the fly.
+    const saved=r.camera.clone();
+    const world=(x,y,z)=>f.body.localToWorld(f.body.position.clone().set(x,y,z));
+    r.camera.position.copy(world(0,1.6,3));
+    r.camera.lookAt(world(0,.5,0));r.camera.updateMatrixWorld();
     const point=async(zone,obj,a)=>{
       const q=obj.localToWorld(obj.position.clone().set(...a)).project(r.camera);
       const n=samples.length;k.use(q.x,q.y);
@@ -109,7 +114,7 @@ const assert=require('node:assert/strict');
     const leg=f.legs[4];await point('leg',leg.distal,leg.foot.toArray());
     await point('head',f.head,[.11,0,.16]);
     await point('thorax',f.body,[.06,.53,.27]);
-    await rendered();stow();return result;
+    await rendered();stow();r.camera.copy(saved);r.camera.updateMatrixWorld();return result;
   });
   console.log('Plume',touch);
   assert(touch.every(([,n,b])=>n>0&&b>0));
