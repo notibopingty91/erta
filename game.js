@@ -253,9 +253,10 @@ export function game(camera,fly,items,graph) {
     for(const [id,value] of [['calm',held===0],['sens',held===1],['lower',state.lowered],['release',state.free],['listen',!!ears.capture]]){
       $('#'+id).setAttribute('aria-pressed',String(value));
     }
-    $('#effect').hidden=held===-1 && state.effect===-1;
+    $('#effect').hidden=!state.dead&&held===-1 && state.effect===-1;
+    setText('#cancel',state.dead?'Réanimer · X':'Annuler · X');
     const active=state.effect<0?'':effects[state.effect]+' · '+Math.ceil(state.remaining)+' s';
-    setText('#effect span',held>=0?effects[held]+' en main':active);
+    setText('#effect span',state.dead?'Immobilisée':held>=0?effects[held]+' en main':active);
     setText('#listen span',ears.capture?'Arrêter l’écoute':ears.pending?'En attente…':'Écouter l’onglet');
     setText('#audio-mode',ears.capture?'audio analysé':'audio simulé');
     const pct=v=>Math.round(v*100)+' %';

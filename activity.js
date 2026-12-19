@@ -13,13 +13,21 @@ export class Activity extends Fallback {
   get motionHz(){return this.motorRate}
   dead=false;
   observeMotor(hz, seconds){
-    this.lowMotorSeconds=hz<0.25?this.lowMotorSeconds+seconds:0;
+    this.lowMotorSeconds=this.effect===0 && hz<0.25 ? this.lowMotorSeconds+seconds : 0;
     if(this.lowMotorSeconds>=8)this.dying=true;
   }
   withdraw=0;brush=0;
   n=0;sample=null;events=[];wing=0;leg=0;reach=0;drop=0;
   training=false;response=0;fed=0;lastInput=0;
+  cancel(){
+    super.cancel();
+    this.dead=this.dying=this.takeoff=false;
+    this.lowMotorSeconds=0;
+    this.jerk=0;
+  }
   connect(small,notify){
+    this.cancel();
+    this.lastInput=-Infinity;
     this.worker?.terminate();
     this.n=0;this.sample=null;this.events=[];this.training=false;
     this.response=this.fed=this.reach=this.drop=this.wing=this.leg=0;
@@ -67,9 +75,10 @@ export class Activity extends Fallback {
     if(this.n&&!this.training)this.send('play',part);
   }
   tick(t,dt,sound,playing){
-    if(this.dead)return;
+
     if(!this.n){
       this.wing=this.leg=null;this.reach=this.drop=0;
+      if(this.dead)return;
       super.tick(t,dt,sound,playing);
       this.observeMotor(this.channels[3]*4,dt);
       if(this.dying&&this.flight.y<.002&&this.air<.002)this.dead=true;
@@ -77,7 +86,7 @@ export class Activity extends Fallback {
     }
     const follow=(x,y,speed)=>mix(x,y,1-Math.exp(-dt*speed));
     const a=this.channels,r=this.sample;
-    if(this.effect!==-1){
+    if(!this.dead&&this.effect!==-1){
       const age=t-this.started;
       this.remaining=Math.max(0,64-age);
       this.intensity=smooth(age/3)*smooth(this.remaining/3);
@@ -94,6 +103,7 @@ export class Activity extends Fallback {
         visual:Math.max(this.optic||0,this.lowered?15:0),free:this.free,dust:this.motion.dust>.8,drug:2.4*calm-alert
       }});
     }
+    if(this.dead){this.takeoff=false;return}
     this.brush*=Math.exp(-dt*2.7);
     this.withdraw*=Math.exp(-dt*1.35);
     if(r){
