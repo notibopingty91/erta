@@ -18,9 +18,9 @@ const shortcuts={
 
 // Oriented rectangular footprints, expanded by the player's radius.
 const solids=[
-  [0,0,1.66,.934,-.19],[2.419,.829,.85,.58,-.32],[-2.99,.04,.624,.595,.72],
-  [-1.98,-.51,.85,.11,.51],[2.139,-1.62,.75,.56,-.357],[-3.39,-3.46,1.34,.38,.145],
-  [-.3,-3.86,1.64,.42,0],[3.66,-1.62,.48,.33,-.86],[-3.66,-1.62,.48,.33,.86]
+  [0,.14,1.43,1.44,0],[2.419,.829,.85,.58,-.32],
+  [-3.18,-.77,.85,.11,.51],[2.73,-1.15,.75,.56,-.357],
+  [0,-3.69,4.36,.48,0],[3.66,-1.62,.48,.33,-.86],[-3.66,-1.62,.48,.33,.86]
 ];
 export function walk(pos,dx,dz) {
   function allowed(x,z){
@@ -227,6 +227,12 @@ export function game(camera,fly,items,graph) {
       const r=Number(pressed('KeyD'))-Number(pressed('KeyA'));
       const angle=camera.rotation.y;
       const speed=(pressed('ShiftLeft')||pressed('ShiftRight')||run?4.1:1.85)*dt/Math.max(1,Math.hypot(f,r));
+      if(f||r){
+        // The camera clears the headrest behind the chair and lowers beside it.
+        const rear=clamp((camera.position.z-1.9)/2,0,1);
+        const center=clamp(2.4-Math.abs(camera.position.x),0,1);
+        camera.position.y=2.246+1.414*rear*center;
+      }
       walk(camera.position,(r*Math.cos(angle)-f*Math.sin(angle))*speed,(-f*Math.cos(angle)-r*Math.sin(angle))*speed);
     }
     camera.updateMatrixWorld();

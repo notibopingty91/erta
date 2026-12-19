@@ -4,10 +4,10 @@ import {set} from './kit.js';
 
 // Flat support surfaces in world coordinates, matching furniture.js.
 const surfaces=[
-  [0,0,1.63,.885,1.08,-.19,'Table'],
+  [0,0,1.02,1.17,1.08,0,'Fauteuil'],
   [2.419,.829,.824,.56,1.18,-.32,'Chariot'],
-  [2.139,-1.62,.73,.54,1.081,-.357,'Meuble'],
-  [-3.39,-3.46,1.315,.355,2.962,.145,'Étagère'],
+  [2.73,-1.15,.73,.54,1.081,-.357,'Meuble'],
+  [0,-3.69,4.33,.47,.899,0,'Console'],
   [0,0,5,4.2,.008,0,'Sol']
 ];
 export function bitter(ctx,model,panel){
@@ -58,7 +58,7 @@ export function bitter(ctx,model,panel){
   return {id:'bitter',reach:.54,name:'Goutte amère',icon:'M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13zm-3 13q0 3 3 3',
     help:'Dépose la goutte près des pattes. Contact et relais vers PPL1 approximatifs. Une dose par dépôt.',
     use(){
-      if(!aim()){ctx.note('Vise le plateau, le chariot, le meuble, l’étagère ou le sol.');return}
+      if(!aim()){ctx.note('Vise le fauteuil, le chariot, le meuble, la console ou le sol.');return}
       send('stop');clear();
       radius=.052+.014*volume();pressed=1;
       drop.position.copy(p);drop.position.y+=.018;

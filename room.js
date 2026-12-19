@@ -10,8 +10,8 @@ import { game } from './game.js';
 import { projection } from './projector.js';
 import { monitor } from './monitor.js';
 import { group,box,shadow,bake,attach,rnd,texture,steel,enamel,iron,gold,pi,V } from './studio.js';
-import { basement } from './basement.js';
-import { operatingTable,operatingLight,chair,shelves,cart,speakers } from './furniture.js';
+import { basement,spots } from './basement.js';
+import { chair,consoleUnit,cart,speakers } from './furniture.js';
 import { sampleJar } from './brain.js';
 import { specimen } from './specimen.js';
 
@@ -29,30 +29,29 @@ renderer.shadowMap.needsUpdate=true;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.13;
 const scene=new T.Scene();
-scene.background=new T.Color(0x121c19);
-scene.fog=new T.FogExp2(0x16241c,.064);
+scene.background=new T.Color(0x211c19);
+scene.fog=new T.FogExp2(0x413731,.035);
 const env=texture(512,256,(c,w,h)=>{
-  c.fillStyle='#19221e';c.fillRect(0,0,w,h);
+  c.fillStyle='#342d29';c.fillRect(0,0,w,h);
   c.fillStyle='#514a3c';c.fillRect(0,145,w,111);
-  c.fillStyle='#e3f7de';c.fillRect(105,52,224,29);c.fillRect(340,91,29,53);
+  c.fillStyle='#ffebd4';c.fillRect(105,52,224,29);c.fillRect(340,91,29,53);
   c.fillStyle='#ffbb77';c.fillRect(17,74,37,48);
 });
 env.mapping=T.EquirectangularReflectionMapping;
 scene.environment=env;
 const world=group(scene);
 basement(world);
-const fixture=operatingLight(world);
-chair(world);
-shelves(world);
+const fixture=consoleUnit(world);
+const seat=chair(world);
+seat.rotation.y=pi/2;
 const items=cart(world);
 const cones=speakers(world);
-const scope=monitor(world);
-const table=operatingTable(world);
-const fly=specimen(table);
+const scope=monitor(group(world,-1.2,0,-.26));
+const fly=specimen(seat);
 
-const cabinet=group(world,2.139,0,-1.62);
+const cabinet=group(world,2.73,0,-1.15);
 cabinet.rotation.y=-.357;
-box(cabinet,enamel,0,.52,0,1.406,1.04,1.04,.057);
+box(cabinet,new T.MeshStandardMaterial({color:0x41312a}),0,.52,0,1.406,1.04,1.04,.057);
 box(cabinet,steel,0,1.033,0,1.474,.096,1.092,.024);
 for(let i=0;i<3;i++){
   box(cabinet,iron,0,.141+i*.241,.526,1.32,.224,.04);
@@ -60,30 +59,36 @@ for(let i=0;i<3;i++){
 }
 shadow(cabinet,0,.004,0,2.9,1.9);
 const lightBrain=sampleJar(cabinet);
+cabinet.traverse(o=>{
+  if(o.isPointLight||o.isSprite)(o.color||o.material.color).set(0xffbc75);
+  if(o.material?.color.getHex()===0x82ffcd)o.material.color.set(0xffcc84);
+});
 bake(world);
-scene.add(new T.HemisphereLight(0xc9e2d9,0x927752,.69));
-const lamp=attach(scene,new T.SpotLight(0xe4ffc2,37,7,1.002,.7,1.68),[-.37,3.012,-.19]);
+scene.add(new T.HemisphereLight(0xfff1de,0xd1ae92,1.56));
+const lamp=attach(scene,new T.SpotLight(0xffe6cc,15,7,1.23,.86,1.68),[.15,4.48,-.35]);
 lamp.target=attach(scene,new T.Object3D(),[.215,.863,.114]);
 lamp.castShadow=true;
 lamp.shadow.mapSize.setScalar(software?512:1024);
 lamp.shadow.bias=-.0004;
 lamp.shadow.normalBias=.014;
 lamp.shadow.camera.near=.20;
-const lampFill=attach(scene,new T.PointLight(0xc9ffc7,3.3,4),[-.42,2.8,.12]);
-attach(scene,new T.PointLight(0x99ecda,7.2,6),[-.44,2.35,-3.18]);
-attach(scene,new T.PointLight(0xf69857,10.8,5.9),[-4.08,2.896,-1.156]);
-attach(scene,new T.PointLight(0xff9f64,8.5,5.76),[3.442,2.131,2.309]);
-attach(scene,new T.PointLight(0xadcbbc,3.33,6.58),[.61,2.066,2.681]);
-const dustPositions=Float32Array.from({length:2100},(_,i)=>(rnd()-(i%3===1?0:.5))*(i%3===1?4.5:7.5));
+const lampFill=attach(scene,new T.PointLight(0xffb665,3.9,2.8),[-2.98,1.32,-3.55]);
+for(const x of spots){
+  const down=attach(scene,new T.SpotLight(0xffebd8,6,6,.64,.92,1.55),[x,4.52,-2.62]);
+  down.target=attach(scene,new T.Object3D(),[x,1.94,-4.18]);
+}
+attach(scene,new T.PointLight(0xffad5c,10.6,4.9),[-4.34,.19,-1.34]);
+attach(scene,new T.PointLight(0xffdbb6,12,6.7),[2.97,3.61,2.92]);
+const dustPositions=Float32Array.from({length:450},(_,i)=>(rnd()-(i%3===1?0:.5))*(i%3===1?4.5:7.5));
 const motes=new T.BufferGeometry();
 motes.setAttribute('position',new T.BufferAttribute(dustPositions,3));
-const dust=new T.Points(motes,new T.PointsMaterial({color:0xf9ffc9,size:.009,opacity:.38,transparent:true,depthWrite:false}));
+const dust=new T.Points(motes,new T.PointsMaterial({color:0xffe3be,size:.009,opacity:.38,transparent:true,depthWrite:false}));
 scene.add(dust);
 
 const camera=new T.PerspectiveCamera(59,1,.04,30);
-camera.position.set(.84,2.246,3.719);
+camera.position.set(0,3.66,3.90);
 camera.rotation.order='YXZ';
-camera.lookAt(.17,1.57,0);
+camera.lookAt(0,2.58,0);
 const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
 instruments(state,canvas);
@@ -101,7 +106,7 @@ function resize() {
   renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight))));
   renderer.setSize(innerWidth,innerHeight,false);
   camera.aspect=innerWidth/innerHeight;
-  camera.fov=59+Math.max(0,Math.min(31,27/camera.aspect-24));
+  camera.fov=64+Math.max(0,Math.min(31,27/camera.aspect-24));
   camera.updateProjectionMatrix();
 }
 if(software){
@@ -149,11 +154,12 @@ function render(now){
     context.deleteSync(fence);
   }
   lightBrain(state.channels);
+  seat.rotation.y=pi/2-(pi/2+.19)*state.open;
   fly.animate(state);
   if(state.cinema){
     const t=elapsed*.32;
     const target=[new T.Vector3(state.motion.x,state.motion.y+.3,state.motion.z),
-      new T.Vector3(-1.98,1.95,-.51),new T.Vector3(-3.39,1.7,-3.46)][Math.floor(elapsed/8)%3];
+      new T.Vector3(-3.18,1.95,-.77),new T.Vector3(-3.39,1.7,-3.46)][Math.floor(elapsed/8)%3];
     camera.position.lerp(target.clone().add(new T.Vector3(.82*Math.sin(t),.4,1.85)),1-Math.exp(-dt*1.6));
     camera.lookAt(target);
   }else if(saved){
@@ -169,11 +175,11 @@ function render(now){
     dust.rotation.y+=dt*(.016+state.channels[4]*.07);
     dust.position.x=.067*vibration;
     dust.position.y=.12*Math.sin(elapsed*.44)+.052*vibration;
-    fixture.rotation.z=.21+vibration*.039;
-    fixture.position.x=vibration*.026;
+    fixture.rotation.z=vibration*.039;
+    fixture.position.x=-2.98+vibration*.026;
     const pulse=.98+.017*Math.sin(elapsed*13)-.12*Math.pow(Math.max(0,Math.sin(elapsed*3.1)),48);
-    lamp.intensity=37*pulse+vibration*2;
-    lampFill.intensity=3.3*pulse;
+    lamp.intensity=15*pulse+vibration*2;
+    lampFill.intensity=3.9*pulse;
   }
   eyes(elapsed);
   renderer.render(scene,camera);

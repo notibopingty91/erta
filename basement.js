@@ -2,7 +2,7 @@ import * as T from 'three';
 import {group,mesh,box,cyl,paint,lit,texture,pi,halo,iron} from './studio.js';
 
 export const screenWall={width:5.76,y:2.68,z:-4.04};
-export const spots=[-2.36,0,2.36];
+export const spots=[-1.92,0,1.92];
 let seed=910;
 function noise(){seed=seed*16807%2147483647;return seed/2147483647}
 
@@ -71,7 +71,7 @@ export function basement(world){
   box(world,paint(0xc8c6c1,.98,0,{emissive:0x393532}),0,y,z,width,height,.018);
   for(const x of spots){
     cyl(world,iron,x,4.561,-2.62,.118,.043);
-    cyl(world,lit(0xffedd4),x,4.535,-2.62,.088,.012);
-    halo(world,x,4.516,-2.62,.54,0xffcb93,.21);
+    cyl(world,lit(0xffedd4),x,4.522,-2.62,.094,.032);
+    halo(world,x,4.49,-2.62,.64,0xffcb93,.21);
   }
 }

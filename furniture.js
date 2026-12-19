@@ -2,106 +2,100 @@ import * as T from 'three';
 import { pi,sides,rnd,group,box,ball,cyl,ring,rod,panel,tube,paint,lit,halo,shadow,
   movable,texture,stencilled,steel,iron,silver,gold,rust,enamel,porcelain,leather,rubber } from './studio.js';
 
-export function operatingTable(world) {
-  const g=group(world);
-  g.rotation.y=-.19;
-  shadow(g,0,.005,0,5.6,3.8);
-  box(g,iron,0,.09,0,1.63,.18,1.12,.07);
-  box(g,steel,0,.211,0,1.48,.13,.99,.04);
-  box(g,enamel,0,.54,0,.805,.63,.61,.05);
-  for(let i=0;i<6;i++)box(g,iron,0,.32+i*.08,0,.836,.023,.63);
-  cyl(g,steel,0,.843,0,.46,.17);
-  box(g,iron,0,.934,0,3.28,.157,1.63,.047);
-  for(const s of sides){
-    rod(g,silver,[-1.59,.898,s*.862],[1.59,.898,s*.862],.03);
-    for(let i=-1.5;i<1.6;i+=.3)box(g,rust,i,.926,s*.853,.063,.112,.063,.01);
-    box(g,steel,s*1.231,1.026,0,.804,.108,1.771,.04);
-    box(g,leather,s*1.392,1.084,0,.145,.024,1.78,.008);
-    for(const z of sides){
-      const hanging=box(g,leather,s*1.392,.815,z*.911,.146,.56,.035,.017);
-      hanging.rotation.z=s*.07;
-      for(let j=0;j<4;j++)ball(g,iron,s*1.38,.618+j*.065,z*.932,.014);
-      box(g,gold,s*1.392,.963,z*.932,.18,.091,.032,.01);
-      box(g,leather,s*1.392,.96,z*.953,.137,.057,.012);
-    }
-  }
-  box(g,steel,0,1.026,0,1.633,.108,1.771,.039);
-  ring(g,rust,.18,.586,.473,.23,.023);
-  rod(g,steel,[.18,.586,.28],[.18,.586,.574],.044);
-  for(let i=0;i<3;i++)rod(g,rust,[.18,.586,.473],[.18+.23*Math.cos(2*pi*i/3),.586+.23*Math.sin(2*pi*i/3),.473],.017);
-  return g;
-}
-
-export function operatingLight(world) {
-  const g=group(world,-.41,3.15,-.24);
-  rod(g,enamel,[1.52,1.59,-.41],[1.52,.68,-.41],.095);
-  rod(g,steel,[1.52,.68,-.41],[0,.54,0],.075);
-  for(const x of [0,1.52])cyl(g,rust,x,.54+x*.09,-x*.27,.123,.23);
-  rod(g,iron,[0,.54,0],[0,0,0],.072);
-  const lamp=group(g);
-  lamp.rotation.x=-.48;
-  lamp.rotation.z=.21;
-  cyl(lamp,enamel,0,.13,0,.796,.266,.494,64);
-  cyl(lamp,iron,0,-.013,0,.776,.042,.776,64);
-  ring(lamp,silver,0,.003,0,.785,.033).rotation.x=pi/2;
-  for(let i=0;i<6;i++){
-    const x=.49*Math.sin(i*pi/3),z=.49*Math.cos(i*pi/3);
-    cyl(lamp,steel,x,-.055,z,.235,.082,.248);
-    ring(lamp,gold,x,-.096,z,.207,.018).rotation.x=pi/2;
-    ball(lamp,lit(0xe4ffb9),x,-.087,z,.19,.058,.19);
-    halo(lamp,x,-.147,z,.9,0xc0ff80,.42);
-  }
-  cyl(lamp,silver,0,-.068,0,.128,.09);
-  cyl(lamp,porcelain,0,-.157,0,.045,.21);
-  halo(lamp,0,-.24,0,3.38,0xc3ff96,.24);
-  return movable(lamp);
-}
+const walnut=paint(0x39271f,.55), graphite=paint(0x272321,.72);
+const copper=paint(0xb67447,.36,.64);
 
 export function chair(world){
-  const g=group(world,-2.99,0,.04);
-  g.rotation.y=.72;
-  shadow(g,0,.004,0,2.4,2.6);
-  box(g,iron,0,.533,0,1.14,.18,1.05,.05);
-  box(g,leather,0,.677,0,1.02,.16,.96,.066);
-  box(g,leather,0,1.41,-.49,1.02,1.51,.22,.07).rotation.x=-.13;
-  box(g,rubber,0,1.938,-.34,.677,.339,.223,.09);
+  const g=group(world);
+  const grain=texture(512,512,(c,w,h)=>{
+    c.fillStyle='#543529';c.fillRect(0,0,w,h);
+    for(let i=0;i<80000;i++){
+      c.fillStyle=i%2?'#160a0733':'#e7b89021';
+      c.fillRect(rnd()*w,rnd()*h,2,1);
+    }
+  });
+  const hide=paint(0xffffff,.48,.04,{map:grain,bumpMap:grain,bumpScale:.0018});
+  const welt=paint(0x88604a,.68);
+  shadow(g,0,.023,0,4.5,4.7);
+  box(g,graphite,0,.22,.11,2.4,.4,2.27,.1);
+  box(g,hide,0,.548,.08,2.65,.47,2.54,.12);
+  box(g,hide,0,.868,.01,2.07,.424,2.4,.167);
+  const back=group(g,0,1.3,1.28);
+  back.rotation.x=.13;
+  box(back,hide,0,0,0,2.04,1.42,.45,.205);
+  box(back,hide,0,.47,-.045,2.09,.49,.5,.195);
   for(const s of sides){
-    rod(g,rust,[s*.506,.44,-.37],[s*.506,2.22,-.58],.044);
-    for(const t of sides)rod(g,rust,[s*.454,0,t*.44],[s*.454,.6,t*.382],.052);
-    rod(g,rust,[s*.583,.41,.35],[s*.583,1.01,.35],.036);
-    box(g,leather,s*.561,1,.022,.195,.112,.94,.04);
-    box(g,rubber,s*.561,1.02,.202,.219,.156,.13,.03);
-    box(g,gold,s*.561,1.095,.2,.107,.026,.076);
-    box(g,leather,s*.297,1.36,-.315,.135,1.42,.045).rotation.x=-.13;
-    box(g,gold,s*.297,1.44,-.281,.161,.128,.039);
+    box(g,hide,s*1.18,.79,.05,.444,1.07,2.42,.143);
+    box(g,hide,s*1.18,1.306,.016,.493,.259,2.31,.119);
+    tube(g,welt,[[s*1.4,1.26,-1],[s*1.425,1.26,-.77],[s*1.425,1.26,.82],[s*1.38,1.26,1.09]],.009);
+    tube(back,welt,[[s*.87,-.57,.196],[s*.89,-.32,.206],[s*.89,.218,.204],[s*.88,.45,.205]],.009);
+    tube(back,welt,[[s*.9,.405,.196],[s*.88,.61,.173],[s*.78,.69,.113],[0,.698,.088]],.009);
   }
-  box(g,rubber,0,1.14,-.27,1.115,.169,.065);
+  // The model's local +X points towards the screen.
+  return group(world);
 }
 
 export const scents=[];
-export function shelves(world) {
-  const g=group(world,-3.39,0,-3.46);
-  g.rotation.y=.145;
-  shadow(g,0,.008,0,4.7,2.6);
-  const fluids=[0x868049,0x6a6e45,0x978354,0x7d974e].map(c=>paint(c,.23,.13));
-  const glass=paint(0xdbffdd,.16,.27,{opacity:.19,transparent:true,depthWrite:false});
-  for(const s of sides)for(const t of sides)box(g,rust,s*1.289,1.56,t*.302,.062,3.12,.066);
-  for(let row=0;row<5;row++){
-    const y=.32+.652*row;
-    box(g,enamel,0,y,0,2.63,.067,.71);
-    for(let i=-3;i<=3;i++){
-      const jar=group(g,i*.365,y+.034,rnd()*.18-.092);
-      if(row===2&&(i===1||i===-1)){movable(jar);scents.push(jar)}
-      const h=.29+rnd()*.263,r=.112+rnd()*.061;
-      cyl(jar,glass,0,h*.5,0,r,h);
-      cyl(jar,fluids[Math.floor(rnd()*4)],0,h*.39,0,r*.946,h*.753);
-      cyl(jar,iron,0,h,0,r*.94,.056);
-      ring(jar,silver,0,h-.031,0,r*.91,.009).rotation.x=pi/2;
-      if(rnd()<.62)box(jar,porcelain,0,h*.415,r*.957,r*1.19,.087,.015);
-      if(scents.includes(jar)){movable(jar);jar.userData.lid=jar.children[2]}
+export function consoleUnit(world){
+  const g=group(world,0,0,-3.69);
+  box(g,graphite,0,.441,0,8.62,.782,.89,.02);
+  box(g,walnut,0,.86,0,8.72,.071,.96,.019);
+  for(let i=0;i<10;i++)box(g,paintDoor,(i-4.5)*.855,.466,.458,.84,.708,.044,.009);
+  const projector=group(g,0,.909,.04);
+  box(projector,silver,0,.142,0,.93,.275,.58,.033);
+  box(projector,iron,0,.135,.29,.88,.231,.016,.015);
+  for(let i=0;i<15;i++)box(projector,rubber,-.393+i*.027,.138,.311,.014,.159,.013);
+  for(const [z,r,m] of [[.31,.108,silver],[.332,.092,rubber],[.345,.068,iron]])
+    cyl(projector,m,.232,.145,z,r,.03).rotation.x=pi/2;
+  ball(projector,steel,.212,.172,.371,.014);
+  const lamp=group(g,-2.98,.9,.03);
+  const marble=texture(256,256,(c,w,h)=>{
+    c.fillStyle='#b59577';c.fillRect(0,0,w,h);
+    for(let i=0;i<55;i++){
+      const y=rnd()*h;
+      c.strokeStyle=i%2?'#49362655':'#f1ceb76e';c.beginPath();
+      for(let x=0;x<w;x+=5)c.lineTo(x,y+.24*x+6*Math.sin(x*.06)+3*rnd());
+      c.stroke();
+    }
+  });
+  cyl(lamp,paint(0xffffff,.32,0,{map:marble}),0,.191,0,.114,.38);
+  cyl(lamp,copper,0,.42,0,.019,.13);
+  const dome=new T.Mesh(new T.SphereGeometry(.362,48,18,0,2*pi,0,pi/2),paint(0x74513c,.33,.68));
+  dome.scale.y=.74;dome.position.y=.488;lamp.add(dome);
+  cyl(lamp,lit(0xffdfab),0,.485,0,.35,.013);
+  ring(lamp,copper,0,.485,0,.36,.011).rotation.x=pi/2;
+  halo(lamp,0,.42,.04,.95,0xffbf79,.28);
+  const vase=group(g,-3.59,.897,.02);
+  const ceramic=paint(0x896955,.76);
+  ball(vase,ceramic,0,.19,0,.178,.207,.178);
+  cyl(vase,ceramic,0,.365,0,.097,.117,.071);
+  const leaf=paint(0xbd5924,.78);
+  for(let i=0;i<11;i++){
+    const dx=rnd()*.8-.43, dy=.75+rnd()*.64,dz=rnd()*.33-.16;
+    rod(vase,walnut,[0,.388,0],[dx,dy,dz],.008,.003,6);
+    for(let j=0;j<6;j++){
+      const f=.54+j*.085,x=f*dx,y=.388+(dy-.388)*f,z=dz*f;
+      const end=x+(j%2?1:-1)*(.05+.08*rnd());
+      rod(vase,walnut,[x,y,z],[end,y+.093,z],.004,.002,5);
+      ball(vase,leaf,end,y+.096,z,.019,.036,.014).rotation.z=j%2?-.69:.69;
     }
   }
+  const tray=group(g,2.85,.905,.124);
+  box(tray,walnut,0,.031,0,.968,.063,.425,.014);
+  box(tray,copper,0,.063,.205,.96,.027,.014);
+  const glass=paint(0xe7d2b7,.17,.1,{transparent:true,opacity:.32,depthWrite:false});
+  for(const s of [-1,0,1]){
+    const vial=group(tray,s*.249,.065,0);
+    cyl(vial,glass,0,.123,0,.085,.244,.079);
+    cyl(vial,s===0?copper:walnut,0,.079,0,.066,.148);
+    const lid=group(vial,0,.257,0);
+    cyl(lid,iron,0,0,0,.055,.055);
+    ball(lid,rubber,0,.053,0,.032,.066,.032);
+    if(s){vial.userData.lid=lid;scents.push(movable(vial))}
+  }
+  return movable(lamp);
 }
+const paintDoor=paint(0x3e322b,.58);
 
 export function cart(world){
   const g=group(world,2.419,0,.829);
