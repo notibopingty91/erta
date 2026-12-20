@@ -150,3 +150,9 @@ Pour les objets, exécuter `node tools/test_kit.mjs` avec Node 22 ou 24. Le test
 Depuis la racine, lancer `python3 -m http.server 3000` et ouvrir http://localhost:3000/ dans un navigateur avec WebGL 2. Un serveur statique simple prend en charge l’import manuel. La liste automatique des fichiers OBJ nécessite Jekyll.
 
 Three.js 0.160.0 et ses extensions (MIT) sont chargés via jsDelivr. Le lecteur YouTube en mode de confidentialité avancé est chargé uniquement après validation d’un lien.
+
+## Dépendances au démarrage
+
+Three.js 0.160.0, les quatre modules complémentaires et [la licence MIT](vendor/three/LICENSE) sont servis par Pages dans `vendor/three/`. Pour comparer les six empreintes SHA-256 aux fichiers du paquet officiel, exécuter `npm install --ignore-scripts --no-save three@0.160.0` puis `node tools/check_vendor.mjs`. Aucun paquet npm ne doit être installé pour utiliser le site publié.
+
+Le démarrage utilise des polices système, des textures générées, le noyau Wasm local et les données du dépôt. La décompression repose sur DecompressionStream du navigateur. Les requêtes pour assets.txt et le maillage facultatif sont asynchrones. Le lecteur ne contacte YouTube qu’après validation d’un lien. Le lien du README dans l’aide est une simple navigation.
