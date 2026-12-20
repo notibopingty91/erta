@@ -1,6 +1,7 @@
 import {context,graphics} from './graphics.js';
 import {startup} from './health.js';
 
+startup.graphics=graphics;
 const $=id=>document.getElementById(id);
 function storage(){
   const key='erta:probe:'+performance.now();
@@ -22,6 +23,7 @@ function diagnose(error){
   const lines=[
     title,name+' · '+message,'URL · '+url,
     'WebGL 2 · '+(context?'disponible':'indisponible'),'Renderer · '+graphics.renderer,
+    'Profils · '+graphics.attempts.join(' · '),
     'webglcontextcreationerror · '+(graphics.events.join(' / ')||'aucun événement'),
     'Navigateur · '+navigator.userAgent,'Système · '+(navigator.userAgentData?.platform||navigator.platform),
     'navigator.onLine · '+navigator.onLine,'Stockage local · '+storage(),advice

@@ -20,4 +20,31 @@ const site=process.env.SITE||'http://127.0.0.1:8000/';
       console.log(text.split('\n').slice(0,5));
     }finally{await browser.close()}
   }
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--enable-unsafe-swiftshader']});
+  try{
+    const p=await browser.newPage();
+    await p.route('**/room.js',r=>r.fulfill({contentType:'text/javascript',body:''}));
+    await p.addInitScript(()=>{
+      const get=HTMLCanvasElement.prototype.getContext;
+      window.attempts=[];
+      HTMLCanvasElement.prototype.getContext=function(type,opts){
+        if(type==='webgl2'){
+          window.attempts.push(opts);
+          if(window.attempts.length<3){
+            this.dispatchEvent(new WebGLContextEvent('webglcontextcreationerror',{statusMessage:'test du pilote'}));
+            return null;
+          }
+        }
+        return get.call(this,type,opts);
+      };
+    });
+    await p.goto(site);
+    const [opts,info]=await p.evaluate(async()=>[window.attempts,(await import('./graphics.js')).graphics]);
+    assert.equal(opts.length,3);
+    assert(opts[0].antialias&&!opts[1].antialias&&opts[1].powerPreference==='default');
+    assert.equal(opts[2].failIfMajorPerformanceCaveat,false);
+    assert.equal(info.profile,'compatible');
+    assert.deepEqual(info.events,['test du pilote','test du pilote']);
+    console.log(info.attempts);
+  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
