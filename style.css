@@ -92,6 +92,13 @@ button:hover kbd,button[aria-pressed=true] kbd{color:#0a100e;border-color:#17241
 #listen[aria-pressed=true]+span{color:var(--green)}
 #audio-mode{font:11px monospace;color:#c5cfc4;margin-right:5px}
 #audio-note{font-size:12px;margin:4px;color:#ffcd96}
+#projection.textured:not(.preview) #screen{visibility:hidden}
+.projection-tools{gap:5px}
+.projection-tools button{padding:0 8px}
+.projection-tools select{flex:1;min-width:0;height:32px;padding:0 5px;background:#1b2b21;color:#edf6e6;border:var(--rim);border-radius:7px;font:13px Arial,sans-serif}
+#visionNote{font:12px/1.35 Arial,sans-serif;color:#d4d7cf;margin:5px 2px 6px}
+#visionMode{white-space:normal;max-width:100%}
+#visionMode[data-simulated=true]{color:#ffce93}
 dialog{max-height:90dvh}
 @media(max-width:960px){
  .division{display:none}

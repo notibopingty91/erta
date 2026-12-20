@@ -14,3 +14,13 @@ Les numéros de ligne de cette section renvoient à cette révision. Reproductio
 | Confirmé | activity.js:120 et specimen.js:195–207 | L'animation lit déjà Vision et les sorties motrices. Dans le test Node, de 0 à 150 Hz de commande, les descendants passent de 85,25 à 311,90 décharges par fenêtre et les moteurs de 0,96 à 14,10 Hz en moyenne. Cette coactivation ne démontre pas à elle seule une causalité via un descendant précis. |
 
 Rejouer avec `node tools/trace_vision.mjs` (entrée, moyennes Vision, descendants, DNp01, motricité, puis 20 fenêtres de Vision) et `node tools/test_retina.cjs` (serveur local sur le port 8000, Playwright installé). Le réglage Auto a réduit le réseau à 59 258 neurones pendant cette première mesure logicielle, à 0,8 image/s. Les tests Node utilisent les 164 606 neurones.
+
+## Source commune
+
+Le bouton Yeux du lecteur et Vision dans le labo partagent le même état. Sélectionner une mire déroule l’écran. Une vidéo locale remplace le média YouTube en cours. Les mires peuvent aussi être utilisées avec le son du lecteur. K suspend la vidéo, Figer arrête le motif.
+
+- Barres RVB, gris, damier, carré, clignotement et fichier local alimentent une texture commune aux trois caméras. Le plan du projecteur écrit en profondeur et les objets plus proches restent devant. Les repères alpha 254 des pixels du plan sont réservés aux cibles hors écran.
+- L’iframe YouTube est isolée par la politique de même origine. Region Capture recadre une région composée de l’onglet, y compris les éléments qui la masquent. Le test Chromium a mesuré 445 puis 543 pixels de large pour la même iframe en déplaçant seulement le joueur de 1,4 unité. Une rectification géométrique ne récupère pas les pixels masqués, réduits ou hors champ. Cette option a donc été écartée. Aucun partage vidéo supplémentaire. L’API de recadrage elle-même n’a pas été testée.
+- Audio → image projette un égaliseur approximatif commun au joueur et aux yeux. Les niveaux viennent de l’onglet si partagé avec le son, sinon du modèle de lecture et volume. Le lecteur YouTube reste accessible par Y. Le HUD précise la source.
+
+Dans Chromium, la mire WebGL a produit 250/252/267 pixels dominants rouge/vert/bleu à gauche et 267/260/238 à droite lors du premier essai. Le centre de l’écran est revenu aux pixels (39,32) et (21,31). La détection des couleurs est vérifiée aussi sur les hexagones. Les contrôles se trouvent dans `tools/test_retina.cjs`.

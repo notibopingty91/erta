@@ -193,7 +193,7 @@ export function specimen(table) {
     head.position.x-=.113*(state.withdraw||0);
     head.position.y+=.029*twitch-.088*sleep+.018*awake;
     head.rotation.z=.31*watch*vision-.25*sleep+.11*twitch+.135*jerk+.39*(state.withdraw||0);
-    const look=Math.atan2(.595+flight.z,Math.max(.4,1.58-flight.x))-angle;
+    const look=state.free?Math.atan2(.595+flight.z,Math.max(.4,1.58-flight.x))-angle:0;
     head.rotation.y=T.MathUtils.clamp(look,-.78,.78)*watch+.07*movement*hearing*Math.sin(phase);
     head.rotation.y=T.MathUtils.lerp(head.rotation.y,-.57,seek);
     head.rotation.z=T.MathUtils.lerp(head.rotation.z,0,seek);

@@ -73,8 +73,8 @@ export function retina(renderer,scene,fly,state){
    try{
      for(let eye=0;eye<2;eye++){
        const side=eye*2-1;
-       cam.position.copy(p).add(offset.set(.13,0,side*.12).applyQuaternion(rot));
-       cam.lookAt(offset.set(1,.02,side*.68).applyQuaternion(rot).add(p));
+       cam.position.copy(p).add(offset.set(.146,.039,side*.194).multiplyScalar(fly.body.scale.x).applyQuaternion(rot));
+       cam.lookAt(offset.set(1,.02,side*.34).applyQuaternion(rot).add(cam.position));
        renderer.setRenderTarget(target);renderer.render(scene,cam);
        const start=performance.now();
        renderer.readRenderTargetPixels(target,0,0,60,60,rgba);

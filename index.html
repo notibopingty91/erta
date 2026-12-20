@@ -50,6 +50,7 @@
     <aside id="neural">
       <div class="row"><button id="openLab">Labo <kbd>U</kbd></button><button id="learning" aria-expanded="false" aria-controls="lab">Apprentissage <kbd>N</kbd></button></div>
       <div class="live"><span id="network">Chargement MaleCNS…</span><progress id="loading" max="1"></progress></div>
+      <div class="live" id="visionMode" role="status">Vision · en attente</div>
       <section id="lab" hidden aria-label="Apprentissage">
         <button id="choose"><span>Stimulus</span><kbd>3</kbd></button>
         <div class="trials">
@@ -102,7 +103,26 @@
         <div class="row hints"><button id="lock">Jouer <kbd>Clic</kbd></button>
           <button id="move">ZQSD <kbd>G</kbd></button><span>Maj · Course</span></div>
       </section>
-      <section class="deck" aria-label="Lecteur YouTube">
+      <section class="deck" aria-label="Projection et lecteur">
+        <div class="row projection-tools">
+          <select id="source" aria-label="Source visuelle">
+            <option value="youtube">YouTube</option>
+            <optgroup label="Signaux de test">
+              <option value="bars">Barres RVB</option>
+              <option value="blink">Clignotement lent</option>
+              <option value="square">Carré en expansion</option>
+              <option value="checker">Damier mobile</option>
+              <option value="gray">Gris fixe</option>
+            </optgroup>
+            <option value="local" disabled>Vidéo locale</option>
+            <option value="audio">Audio → image ≈</option>
+          </select>
+          <button id="pickVideo">Fichier</button>
+          <input type="file" id="localVideo" accept="video/*" hidden>
+          <button id="freeze" hidden>Figer</button>
+          <button id="facetsToggle" aria-pressed="false">Yeux</button>
+        </div>
+        <div id="visionNote"></div>
         <div id="video-actions" class="row" hidden>
           <button id="pause"><span>Lecture</span><kbd>K</kbd></button>
           <button id="preview"><span>Lecteur</span><kbd>Y</kbd></button>
@@ -134,6 +154,7 @@
       <p>Sur mobile, choisis Déplacer et guide le joystick avec le pouce gauche. Glisse l’autre doigt pour regarder et touche un objet pour interagir. Mouche affiche les actions et Lecteur ouvre les commandes audio. Le premier démarrage utilise le réseau Léger. Pour charger le réseau complet, ouvre Apprentissage et touche Léger pour passer en Auto.</p>
       <p>Vise la mouche et clique ou appuie sur E. Pour activer un effet, choisis une seringue sur le chariot ou avec 1 ou 2, puis clique sur la mouche. X annule la sélection ou l’effet.</p>
       <p>F libère la mouche ou la ramène. C change la sortie virtuelle. En vol, le son passe par les enceintes. V déroule l’écran, K contrôle la lecture et Y affiche les commandes YouTube.</p>
+      <p>Dans le lecteur, choisis Barres RVB puis Yeux pour afficher les deux rétines. Figer suspend la mire. Fichier ouvre une vidéo locale à la place du lecteur YouTube. Les images YouTube restent inaccessibles. Audio → image génère une approximation à partir des niveaux audio, eux-mêmes simulés sans partage.</p>
       <p>L demande le partage de l’onglet avec le son. Seul l’audio est analysé localement, sans enregistrement ni seconde diffusion. Sans partage, le rythme est simulé. R passe le lecteur à 100 %.</p>
       <p>M agrandit les courbes. O ouvre un OBJ local dans le bocal. Les bandes colorées suivent les cinq taux du réseau, sans localisation anatomique.</p>
       <h3>Objets du chariot · I</h3>

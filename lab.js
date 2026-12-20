@@ -183,6 +183,7 @@ export function instruments(state,canvas,scents){
  };
  for(const [id,key] of [['eye','eye'],['movie','cinema']])$(id).onclick=()=>{
    state[key]=!state[key];$(id).setAttribute('aria-pressed',String(state[key]));
+   if(key==='eye')$('facetsToggle').setAttribute('aria-pressed',String(state.eye));
  };
  $('photo').onclick=()=>state.photo=()=>canvas.toBlob(blob=>download(blob,'erta.png'));
  $('clip').onclick=()=>{

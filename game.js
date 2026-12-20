@@ -240,6 +240,7 @@ export function game(camera,fly,items,graph) {
     }
     camera.updateMatrixWorld();
     const sound=ears.sample(now,video.playing,video.volume);
+    state.sound=sound;
     state.tick(now,dt,sound,video.playing);
     if(now<next)return;
     next=now+.07;

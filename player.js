@@ -12,7 +12,12 @@ export function nativeView(open){
 }
 $('#preview').onclick=()=>nativeView(!$('#projection').classList.contains('preview'));
 $('#preview-close').onclick=()=>nativeView(false);
-$('#pause').onclick=()=>command(video.playing?'pauseVideo':'playVideo');
+$('#pause').onclick=()=>{
+  if(video.local){
+    if(video.local.paused)startLocal(video.local);
+    else video.local.pause();
+  }else command(video.playing?'pauseVideo':'playVideo');
+};
 $('#max').onclick=()=>{volume.value=100;volume.oninput()};
 function playState(value){
   video.playing=value===1;
@@ -93,6 +98,14 @@ window.addEventListener('message', event => {
 
 function stop() {
   done();
+  if(video.local){
+    const media=video.local;
+    video.local=null;
+    media.pause();
+    URL.revokeObjectURL(media.src);
+    media.removeAttribute('src');media.load();
+  }
+  $('#preview').hidden=$('#external').hidden=false;
   video.loaded=false;
   playState(0);
   nativeView(false);
@@ -102,13 +115,38 @@ function stop() {
   volume.disabled=false;
   message.textContent = '';
 }
-$('#stop').onclick = stop;
+$('#stop').onclick=()=>{stop();video.onSource?.('youtube')};
 volume.oninput = () => {
   video.volume=+volume.value/100;
+  if(video.local)video.local.volume=video.volume;
   $('.volume output').textContent = volume.value + ' %';
   command('setVolume', +volume.value);
   command(+volume.value ? 'unMute' : 'mute');
 };
+
+async function startLocal(media){
+  try{await media.play()}
+  catch(e){if(video.local===media)message.textContent='Lecture locale impossible · '+e.message}
+}
+export function openLocal(file){
+  stop();
+  const media=video.local=document.createElement('video');
+  media.playsInline=true;media.loop=true;
+  media.volume=video.volume;
+  media.onplaying=()=>{if(media===video.local){message.textContent='';playState(1)}};
+  media.onpause=()=>{if(media===video.local)playState(0)};
+  media.onerror=()=>{
+    if(media!==video.local)return;
+    $('#stop').click();
+    message.textContent='Vidéo illisible. Essaie un fichier WebM ou MP4 compatible.';
+  };
+  media.src=URL.createObjectURL(file);
+  video.loaded=true;
+  $('#preview').hidden=$('#external').hidden=true;
+  $('#video-actions').hidden=false;
+  video.onSource('local');
+  startLocal(media);
+}
 
 $('#music').onsubmit = event => {
   event.preventDefault();
@@ -120,6 +158,7 @@ $('#music').onsubmit = event => {
   }
   stop();
   video.loaded=true;
+  video.onSource?.('youtube');
   $('#video-actions').hidden=false;
   $('#link').blur();
   volume.disabled = true;

@@ -91,8 +91,8 @@ const camera=new T.PerspectiveCamera(59,1,.04,30);
 camera.position.set(0,3.66,3.90);
 camera.rotation.order='YXZ';
 camera.lookAt(0,2.58,0);
-const screen=projection(scene,camera);
 const {tick,state}=game(camera,fly,items,scope.graph);
+const screen=projection(scene,camera,state);
 instruments(state,canvas,scents);
 installHealth(state,canvas);
 const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe,bitter,feather]);
@@ -177,7 +177,7 @@ function render(now){
       .clamp(new T.Vector3(-4.9,.2,-4),new T.Vector3(4.9,4.4,4)),1-Math.exp(-dt*5));
     camera.lookAt(x,y+.22,z);
   }
-  screen(T.MathUtils.smoothstep(travel,0,1));
+  screen(T.MathUtils.smoothstep(travel,0,1),elapsed);
   const vibration=state.shake*Math.sin(elapsed*43);
   for(const cone of cones)cone.position.z=.287+.062*vibration;
   if(!reduced){

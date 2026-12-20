@@ -2,8 +2,10 @@ import * as T from 'three';
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import {screenWall} from './basement.js';
 import { group,mesh } from './studio.js';
+import {visualSource} from './visual-source.js';
 
-export function projection(scene,camera) {
+export function projection(scene,camera,state) {
+  const source=visualSource(state);
   const host=document.querySelector('#projection');
   const css=new CSS3DRenderer({element:host});
   const layer=new T.Scene();
@@ -21,6 +23,30 @@ export function projection(scene,camera) {
     fragmentShader:'varying float v; uniform float visiblePart; void main(){if(v>visiblePart) discard;gl_FragColor=vec4(0.);}'
   }));
   mask.castShadow=false;
+  // Use one depth-writing surface, with either the CSS opening or actual RGB pixels.
+  const windowMaterial=mask.material;
+  const image=new T.ShaderMaterial({
+    blending:T.NoBlending,
+    uniforms:{frame:{value:null},visiblePart:windowMaterial.uniforms.visiblePart,retinal:{value:false}},
+    vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`
+      varying vec2 coord;
+      uniform float visiblePart;
+      uniform sampler2D frame;
+      uniform bool retinal;
+      void main(){
+        if(coord.y>visiblePart) discard;
+        // The untagged input textures contain sRGB samples. Mark visible screen
+        // fragments only in the offscreen RGBA8 retinal buffer.
+        vec3 raw=texture2D(frame,coord).rgb;
+        gl_FragColor=vec4(pow(raw,vec3(2.2)),retinal?254./255.:1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  mask.onBeforeRender=renderer=>{
+    image.uniforms.retinal.value=!!renderer.getRenderTarget();
+    image.uniformsNeedUpdate=true;
+  };
   screen.rotation.copy(rig.rotation);
   function size(){css.setSize(innerWidth,innerHeight)}
   size();
@@ -33,7 +59,11 @@ export function projection(scene,camera) {
   }
   render();
   document.querySelector('#play').disabled=false;
-  return function update(heightFactor){
+  return function update(heightFactor,t){
+    const texture=source(t,heightFactor);
+    host.classList.toggle('textured',!!texture);
+    mask.material=texture?image:windowMaterial;
+    image.uniforms.frame.value=texture;
     mask.material.uniforms.visiblePart.value=heightFactor;
     rig.position.y=y+height*(1-heightFactor);
     render();
