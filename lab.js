@@ -70,9 +70,12 @@ export function instruments(state,canvas,scents){
  $('punish').onclick=()=>send('punish');
  for(const id of ['silence','force','normal'])$(id).onclick=()=>send('perturb',{type:id==='normal'?'':$('targetType').value.trim(),action:id});
  state.smell=id=>{
-   const jar=scents[id-6];
-   const {x,z}=jar.getWorldPosition(jar.position.clone());
-   state.odourGoal={x,z};send('play',id);
+   const jar=scents?.[id-6];
+   if(jar){
+     const {x,z}=jar.getWorldPosition(jar.position.clone());
+     state.odourGoal={x,z};
+   }
+   send('play',id);
    note(id===6?'Bocal DM1 · ouvert':'Bocal VA2 · ouvert');
    clearTimeout(state.odorTimer);state.odorTimer=setTimeout(()=>state.odourGoal=null,3000);
  };

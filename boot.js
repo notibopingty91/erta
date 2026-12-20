@@ -31,7 +31,7 @@ function diagnose(error){
   const update=()=>{
     startup.diagnostic=lines.join('\n');
     $('detailsText').textContent=startup.diagnostic;
-    $('health').textContent=startup.diagnostic;
+    if(!$('health').children.length)$('health').textContent=startup.diagnostic;
   };
   $('diagnosisTitle').textContent=title;
   $('state').hidden=true;
@@ -58,6 +58,15 @@ async function boot(){
   try{
     if(!context)throw new Error('WebGL 2 requis pour afficher la salle');
     await import('./room.js');
-  }catch(error){diagnose(error)}
+  }catch(error){
+    diagnose(error);
+    try{
+      const {recover}=await import('./recovery.js');
+      recover();
+    }catch(second){
+      $('detailsText').textContent+='\nMode 2D indisponible · '+second;
+      $('diagnosisTitle').textContent+=' · échec du mode 2D';
+    }
+  }
 }
 boot();

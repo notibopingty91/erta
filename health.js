@@ -33,7 +33,7 @@ export function installHealth(state,canvas){
   const panel=document.querySelector('#health');
   panel.hidden=new URLSearchParams(location.search).get('debug')!=='1';
   const summary=document.createElement('div');
-  panel.append(summary);
+  panel.replaceChildren(summary);
   const report=(source,error)=>h.report(source,error);
   window.addEventListener('error',e=>report('Application',e.message));
   window.addEventListener('unhandledrejection',e=>report('Application',e.reason));
