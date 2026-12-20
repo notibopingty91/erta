@@ -208,7 +208,9 @@ dialog{max-height:90dvh}
 #kit #activate{color:#152410;background:var(--green)}
 #kit #stimLog{max-height:120px;overflow:auto}
 #health,#fault{position:fixed;z-index:12;max-width:92vw;height:auto;padding:9px 13px;border:var(--rim);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 monospace}
-#health{top:73px;right:var(--edge);background:#07120ff5;color:var(--green);width:305px;max-height:34vh;overflow:auto}
+#health{top:73px;right:var(--edge);background:#07120ff5;color:var(--green);width:305px;max-height:52vh;overflow:auto}
+#retinas{display:flex;gap:6px;margin:6px 0}
+#retinas canvas{width:calc(50% - 3px);height:auto;image-rendering:pixelated;background:black}
 #fault{top:18%;left:50%;transform:translateX(-50%);background:#241913;color:#ffdbab;width:max-content}
 @media(max-width:365px){
  header .brand{display:none}

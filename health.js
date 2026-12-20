@@ -31,6 +31,8 @@ export function installHealth(state,canvas){
   fault.onclick=()=>fault.hidden=true;
   const panel=document.querySelector('#health');
   panel.hidden=new URLSearchParams(location.search).get('debug')!=='1';
+  const summary=document.createElement('div');
+  panel.append(summary);
   const report=(source,error)=>h.report(source,error);
   window.addEventListener('error',e=>report('Application',e.message));
   window.addEventListener('unhandledrejection',e=>report('Application',e.reason));
@@ -55,7 +57,7 @@ export function installHealth(state,canvas){
     stalled=late;
     if(panel.hidden)return;
     const mode=state.dead?'morte':state.dying?'atterrissage':state.free?state.motion.mode:'attachée';
-    panel.textContent=[
+    summary.textContent=[
       'Santé · '+mode+' · '+state.n+' neurones',
       'Calcul · '+(state.engine||'en attente'),
       'Worker '+(age===null?'en attente':Math.round(age)+' ms')+' · '+(age>1500?0:h.rate).toFixed(1)+' éch/s',
