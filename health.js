@@ -1,3 +1,4 @@
+export const startup={diagnostic:"",phases:{}};
 export class Health {
   errors=[];
   audio=0;
@@ -62,6 +63,7 @@ export function installHealth(state,canvas){
       'Calcul · '+(state.engine||'en attente'),
       'Worker '+(age===null?'en attente':Math.round(age)+' ms')+' · '+(age>1500?0:h.rate).toFixed(1)+' éch/s',
       'Audio envoyé '+h.audio.toFixed(3)+' · rendu '+(state.fps||'—')+' fps',
+      startup.diagnostic,
       ...h.errors
     ].join('\n');
   },500);

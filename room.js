@@ -1,3 +1,4 @@
+import {context,software} from "./graphics.js";
 import {installHealth} from './health.js';
 import {mobile} from './mobile.js';
 import {feather} from './feather.js';
@@ -19,10 +20,6 @@ import { specimen } from './specimen.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas=$('#scene');
-const context=canvas.getContext('webgl2',{alpha:true,antialias:!mobile,powerPreference:mobile?'default':'high-performance'});
-if(!context) throw Error('WebGL 2 requis');
-const debug=context.getExtension('WEBGL_debug_renderer_info');
-const software=debug && /swiftshader|llvmpipe|software/i.test(context.getParameter(debug.UNMASKED_RENDERER_WEBGL));
 const renderer=new T.WebGLRenderer({canvas,context,alpha:true});
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;

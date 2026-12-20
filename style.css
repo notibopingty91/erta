@@ -303,3 +303,10 @@ main[data-panel]:has(#kit:not([hidden]),#lab:not([hidden]),#instruments:not([hid
  main[data-panel] #readout{max-height:62dvh;max-width:42vw}
  main[data-panel] #health{top:calc(var(--top) + 111px);left:var(--edge);max-width:42vw}
 }
+/* CSS3D moves this placeholder into #projection only after a successful boot. */
+main>#screen,main:has(#diagnosis:not([hidden])) #projection:not(.preview){display:none}
+#diagnosis{position:fixed;inset:0;z-index:16;background:#090e0ced;display:grid;place-items:center}
+#diagnosis details{border:var(--rim);border-radius:14px;padding:20px;width:min(580px,94vw);max-height:88dvh;overflow:auto;background:#111b17}
+#diagnosis summary{cursor:pointer;font-size:18px;font-weight:bold;color:#ffca91}
+#detailsText{font:13px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#copyReport{background:var(--green);color:#081108;font-weight:bold;margin-right:10px}

@@ -147,6 +147,13 @@
     </footer>
     <button id="fault" hidden aria-live="assertive" title="Masquer ce message"></button>
     <aside id="health" hidden aria-label="Santé de la simulation"></aside>
+    <section id="diagnosis" hidden aria-labelledby="diagnosisTitle">
+      <details open>
+        <summary id="diagnosisTitle"></summary>
+        <pre id="detailsText"></pre>
+        <div class="row"><button id="copyReport">Copier le diagnostic</button><span id="copyStatus" role="status"></span></div>
+      </details>
+    </section>
     <dialog>
       <button id="close" aria-label="Fermer">×</button>
       <h2>Bloc opératoire 07</h2>
@@ -180,9 +187,8 @@
     </dialog>
   </main>
   <script type="module">
-    import('./room.js').catch(error => {
-      console.error(error);
-      document.querySelector('#state').textContent = 'Chargement 3D impossible. Vérifie WebGL et la connexion, puis recharge la page.';
+    import('./boot.js').catch(error=>{
+      document.querySelector('#state').textContent=error.name+' · '+error.message+' · '+new URL('./boot.js',location.href).href;
     });
   </script>
 </body>
