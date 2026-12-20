@@ -1,13 +1,7 @@
 import {context,software} from "./graphics.js";
 import {installHealth} from './health.js';
 import {mobile} from './mobile.js';
-import {feather} from './feather.js';
-import {bitter} from './bitter.js';
-import {probe} from './probe.js';
-import {snap} from './snap.js';
-import {instrumentsKit} from './kit.js';
 import {retina} from './vision.js';
-import {instruments} from './lab.js';
 import * as T from 'three';
 import { game } from './game.js';
 import { projection } from './projector.js';
@@ -90,9 +84,32 @@ camera.rotation.order='YXZ';
 camera.lookAt(0,2.58,0);
 const {tick,state}=game(camera,fly,items,scope.graph);
 const screen=projection(scene,camera,state);
-instruments(state,canvas,scents);
 installHealth(state,canvas);
-const kit=instrumentsKit(scene,camera,state,fly,renderer,[snap,probe,bitter,feather]);
+async function optional(name){
+  let timer;
+  try{
+    return await Promise.race([
+      import('./'+name+'.js'),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Délai dépassé')),5000)})
+    ]);
+  }catch(e){state.health.report(name+'.js',e);return null}
+  finally{clearTimeout(timer)}
+}
+const [lab,kitModule,...tools]=await Promise.all(['lab','kit','snap','probe','bitter','feather'].map(optional));
+try{lab?.instruments(state,canvas,scents)}catch(e){state.health.report('lab.js',e)}
+if(!$('#eye')){
+  $('#openLab').disabled=true;
+  $('#facetsToggle').onclick=()=>{
+    state.eye=!state.eye;
+    $('#facetsToggle').setAttribute('aria-pressed',String(state.eye));
+  };
+}
+let kit;
+const installers=[tools[0]?.snap,tools[1]?.probe,tools[2]?.bitter,tools[3]?.feather].filter(Boolean);
+try{
+  if(installers.length)kit=kitModule?.instrumentsKit(scene,camera,state,fly,renderer,installers);
+}catch(e){state.health.report('kit.js',e)}
+
 const eyes=retina(renderer,scene,fly,state);
 let saved=null;
 $('#follow').onclick=()=>{
@@ -193,7 +210,14 @@ function render(now){
     nextShadow=now+(state.free?65:120);
   }
   renderer.render(scene,camera);
-  kit.render(dt,elapsed);
+  try{kit?.render(dt,elapsed)}
+  catch(e){
+    state.health.report('kit.js',e);
+    try{kit.stow()}catch(stop){state.health.report('Rangement',stop)}
+    kit=state.kit=null;
+    $('#inventory').disabled=true;
+    $('#kit').hidden=true;
+  }
   if(state.photo){state.photo();state.photo=null}
   frames++;
   if(now-measured>=2000){

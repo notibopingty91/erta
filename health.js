@@ -19,7 +19,7 @@ export class Health {
   report(source,error){
     const text=source+' · '+String(error?.message||error).slice(0,200);
     if(this.errors[0]!==text)this.errors.unshift(text);
-    this.errors.length=Math.min(5,this.errors.length);
+    this.errors.length=Math.min(12,this.errors.length);
     if(typeof document==='undefined')return;
     const alert=document.querySelector('#fault');
     if(alert){alert.textContent=text+'  ×';alert.hidden=false}

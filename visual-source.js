@@ -30,7 +30,7 @@ export function visualSource(state){
   };
   video.onSource=value=>change(value==='youtube'&&kind==='audio'&&video.loaded?'audio':value);
   select.onchange=()=>change(select.value);
-  $('facetsToggle').onclick=()=>$('eye').click();
+  $('facetsToggle').onclick=()=>$('eye')?.click();
   $('pickVideo').onclick=()=>$('localVideo').click();
   $('localVideo').onchange=e=>{
     const file=e.target.files[0];

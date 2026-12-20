@@ -3,13 +3,8 @@ import {cyl,leather,rubber,gold,steel} from './studio.js';
 import {set} from './kit.js';
 
 // Short procedural audio cue in listener coordinates. No contact or damage model.
-let audio,noise;
-export function sound(){
-  if(!window.AudioContext)return;
-  audio??=new AudioContext();
-  if(audio.state==='suspended')audio.resume();
-  return audio;
-}
+import {sound} from './sound.js';
+let noise;
 function crack(point,power){
   const ctx=sound();if(!ctx)return;
   if(!noise){

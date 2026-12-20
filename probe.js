@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {box,cyl,panel as display,rubber,iron,silver,lit} from './studio.js';
 import {set} from './kit.js';
-import {sound} from './snap.js';
+import {sound} from './sound.js';
 
 export function probe(ctx,model,panel){
   const {slider,send,note}=ctx;

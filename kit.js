@@ -77,29 +77,34 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
     box(dock,gold,0,-.014,0,.202,.024,.15,.008);
     const model=group(dock),panel=document.createElement('div'),button=document.createElement('button');
     panel.hidden=true;$('#settings').append(panel);$('#slots').append(button);
-    const tool=install(context,model,panel);
-    button.innerHTML='<svg viewBox="0 0 24 24"><path d="'+tool.icon+'"/></svg>'+tool.name;
-    button.dataset.tool=tool.id;button.setAttribute('aria-pressed','false');
-    button.onclick=()=>kit.select(tool.id);
-    // Keep an inexpensive static batch on the cart. Only the held model bends.
-    tool.stop?.();model.removeFromParent();
-    const resting=model.clone();
-    resting.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.castShadow=false}});
-    bake(resting);resting.scale.setScalar(.68);
-    resting.position.set(0,.121,0);resting.rotation.set(-.18,0,.07);
-    dock.add(resting);
-    docks.push({id:tool.id,resting});
-    function put(){
-      tool.stop?.();model.removeFromParent();resting.visible=true;
-      button.setAttribute('aria-pressed','false');panel.hidden=true;
+    try{
+      const tool=install(context,model,panel);
+      button.innerHTML='<svg viewBox="0 0 24 24"><path d="'+tool.icon+'"/></svg>'+tool.name;
+      button.dataset.tool=tool.id;button.setAttribute('aria-pressed','false');
+      button.onclick=()=>kit.select(tool.id);
+      // Keep an inexpensive static batch on the cart. Only the held model bends.
+      tool.stop?.();model.removeFromParent();
+      const resting=model.clone();
+      resting.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.castShadow=false}});
+      bake(resting);resting.scale.setScalar(.68);
+      resting.position.set(0,.121,0);resting.rotation.set(-.18,0,.07);
+      dock.add(resting);
+      docks.push({id:tool.id,resting});
+      function put(){
+        tool.stop?.();model.removeFromParent();resting.visible=true;
+        button.setAttribute('aria-pressed','false');panel.hidden=true;
+      }
+      put();
+      inv.add({...tool,model,put,take(){
+        resting.visible=false;hand.add(model);model.scale.setScalar(1);model.position.set(0,0,0);model.rotation.set(0,0,0);
+        button.setAttribute('aria-pressed','true');panel.hidden=false;
+        entered=performance.now();context.speed=0;point(0,0);note(tool.help);
+        tool.start?.();
+      }});
+    }catch(e){
+      dock.removeFromParent();panel.remove();button.remove();
+      state.health.report(install.name+'.js',e);
     }
-    put();
-    inv.add({...tool,model,put,take(){
-      resting.visible=false;hand.add(model);model.scale.setScalar(1);model.position.set(0,0,0);model.rotation.set(0,0,0);
-      button.setAttribute('aria-pressed','true');panel.hidden=false;
-      entered=performance.now();context.speed=0;point(0,0);note(tool.help);
-      tool.start?.();
-    }});
   }
   const kit=state.kit={
     get held(){return inv.held},
@@ -146,7 +151,7 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
       mark.classList.toggle('onTarget',!!label);
       set(prompt,label||h.name);
       const clear=renderer.autoClear;renderer.autoClear=false;
-      renderer.clearDepth();renderer.render(layer,eye);renderer.autoClear=clear;
+      try{renderer.clearDepth();renderer.render(layer,eye)}finally{renderer.autoClear=clear}
     }
   };
   $('#activate').onclick=()=>kit.use();$('#stow').onclick=kit.stow;

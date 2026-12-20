@@ -61,8 +61,9 @@ export class Activity extends Fallback {
           this.events.push(...m.events);
           this.observeMotor(m.hz[3],0.05);
           const previous=this.sample;
-          this.labSample?.(m);
-          if(m.tool)this.kit?.sample(m);
+          try{this.labSample?.(m)}
+          catch(e){this.labSample=null;this.health.report('lab.js',e)}
+          if(m.tool)try{this.kit?.sample(m)}catch(e){this.health.report('kit.js',e)}
           this.sample=m;this.n=m.n;
           if(m.giant>0){this.jerk=Math.max(this.jerk,clamp(Math.sqrt(m.giant)/3));this.takeoff=true}
           if(!previous?.result&&m.result){

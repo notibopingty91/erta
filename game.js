@@ -173,6 +173,7 @@ export function game(camera,fly,items,graph) {
     if(target>=5){
       const jar=scents[target-5],lid=jar.userData.lid;
       if(!jar.userData.open){
+        if(!state.smell)return;
         jar.userData.open=true;lid.position.y+=.12;state.smell(target+1);
         tip(target===5?'DM1':'VA2');
         setTimeout(()=>{lid.position.y-=.12;jar.userData.open=false},3000);
