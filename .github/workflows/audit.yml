@@ -69,6 +69,7 @@ jobs:
           fi
           if [ "$BROWSER" = chromium ]; then
             node tools/test_retina.cjs
+            node tools/test_projection.cjs
             node tools/test_mobile.cjs
             node tools/test_volume.cjs
             node tools/test_layout.cjs

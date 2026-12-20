@@ -50,10 +50,10 @@ export class Fallback {
     const a=this.channels;
     this.open=follow(this.open,this.free?1:0,6);
     this.headset=follow(this.headset,this.speakers?0:1,9);
-    this.watch=follow(this.watch,this.lowered && playing?1:0,3);
+    this.watch=follow(this.watch,this.lowered?1:0,3);
     const speed=1-.69*calm;
     a[0]=follow(a[0],clamp(gain*drive),speed*(drive>a[0]?17:3));
-    a[1]=follow(a[1],(.04+this.watch*(.64+.105*Math.sin(t*5)))*(1-.68*calm),4*speed);
+    a[1]=follow(a[1],clamp((this.optic||0)/150)*(1-.68*calm),4*speed);
     a[2]=follow(a[2],clamp(this.contact*gain),this.contact>a[2]?21*speed:4);
     this.contact*=Math.exp(-dt*3);
     const impulse=drive-this.previous;

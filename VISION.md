@@ -24,3 +24,16 @@ Le bouton Yeux du lecteur et Vision dans le labo partagent le même état. Séle
 - Audio → image projette un égaliseur approximatif commun au joueur et aux yeux. Les niveaux viennent de l’onglet si partagé avec le son, sinon du modèle de lecture et volume. Le lecteur YouTube reste accessible par Y. Le HUD précise la source.
 
 Dans Chromium, la mire WebGL a produit 250/252/267 pixels dominants rouge/vert/bleu à gauche et 267/260/238 à droite lors du premier essai. Le centre de l’écran est revenu aux pixels (39,32) et (21,31). La détection des couleurs est vérifiée aussi sur les hexagones. Les contrôles se trouvent dans `tools/test_retina.cjs`.
+
+## Mesure et réponse
+
+La cible stéréo regroupe deux vues 60 × 60 dans une seule lecture GPU. La cadence visée est de 20 paires/s quand la projection est active ou les yeux visibles, limitée par le rendu. Le calcul compare les pixels visibles sur les deux images successives, cherche les déplacements sur les deux axes jusqu’à 8 pixels, distingue les variations de luminance et de couleur et demande des bords divergents et un changement de surface cohérent pour l’expansion. Assise, la mouche ignore les variations du décor et les images non renouvelées. Libre, elle voit aussi les déplacements de la pièce. Aucun minimum lié à l’écran.
+
+Dans les annotations complètes, T4a/b/c/d comptent respectivement 1 684, 1 690, 1 778 et 1 709 cellules. T5a/b/c/d en comptent 1 664, 1 715, 1 720 et 1 620. LC4 en compte 126, LC11 143 et LPLC2 185. Les suffixes ambigus sont exclus. Les préfixes à 7 140 et 9 140 ne contiennent que LPLC2 parmi ces types. Les autres types LC ne sont pas stimulés directement. Les directions et transitions ON/OFF sont regroupées par type, sans carte des champs récepteurs. LC4 reçoit une combinaison d’expansion, de mouvement et de luminance, LC11 une combinaison de mouvement, couleur et luminance. LPLC2 reçoit l’expansion ou, seul, une approximation globale. La courbe donne la moyenne des fréquences par type présent. L’animation de la tête et des antennes lit directement cette courbe lissée. La propagation aux descendants et aux moteurs est calculée séparément sur le graphe. Ce modèle de jeu ne démontre pas une chaîne causale biologique spécifique.
+
+Chromium local, rendu logiciel, 164 606 neurones fixes, 1 280 × 720, sans son. Gris, barres, arrêt et écran relevé donnent respectivement 0, 47,47, 0 et 0 Hz de Vision en moyenne. L’angle moyen de l’antenne gauche passe de 0 à 0,259 rad. Avec les barres, 0,8 image/s et 107 ms par lecture stéréo. Le test isolé sans mobilier atteint 19,88 paires/s et 7,13 ms par lecture. La salle complète reste sous 15 images/s sur cette machine. Voir les mesures de chaque exécution dans retina.json de la CI.
+
+| Source | Gauche | Droite | Facettes |
+|---|---|---|---|
+| DOM avant | ![](docs/dom-left.png) | ![](docs/dom-right.png) | ![](docs/dom-facets.png) |
+| Mire WebGL après | ![](docs/bars-left.png) | ![](docs/bars-right.png) | ![](docs/bars-facets.png) |

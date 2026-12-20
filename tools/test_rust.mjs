@@ -23,6 +23,9 @@ for(const graph of [light,net]){
     check(150);
     both(c=>c.input.drug=2.4);check(50);
     both(c=>c.input.drug=-1);check(50);
+    both(c=>{c.input={drug:0,visual:120,retinal:{motion:.7,flicker:.35,color:.9,loom:.52,
+      dirs:[.5,.9,0,.2,0,.1,.3,.2]}}});
+    check(50);
     both(c=>{c.input={audio:0,visual:0,drug:0};c.perturb('DNp01','force');
       c.signals.command({op:'electrode',group:'DNp01'});
       c.signals.command({op:'inhibit',power:.6,ms:75})});

@@ -1,3 +1,4 @@
+import {Optic} from "./optic.mjs";
 import * as T from 'three';
 import {screenWall} from './basement.js';
 
@@ -34,85 +35,93 @@ function diagnostics(state){
      if(now-since>=1000){d.fps=frames*1000/(now-since);frames=0;since=now}
      info.textContent=[
        'optic '+state.optic+' · loom '+state.loom.toFixed(2)+' · flux '+flow.toFixed(1),
+       'Lumière '+state.sight.flicker.toFixed(2)+' · couleur '+state.sight.color.toFixed(2),
        count+' points comparés · '+(d.fps||0).toFixed(1)+' paires/s',
        'Lecture GPU '+readMs.toFixed(2)+' ms · α=0 '+d.holes.join(' / '),
-       'Envoi '+(h.visual||0)+' Hz · '+(h.origin||'en attente')
+       'Envoi '+(h.visual||0)+' Hz · '+(h.origin||'en attente'),
+       state.sample?.visualPath||'En attente du réseau'
      ].join('\n');
    }
  };
 }
-// Two small retinal images. Estimate radial shift by comparing local luminance patches.
 export function retina(renderer,scene,fly,state){
- const cam=new T.PerspectiveCamera(110,1,0.04,18);
- const target=new T.WebGLRenderTarget(60,60);
- const rgba=new Uint8Array(60*60*4);
- const previous=[null,null];
- const scratch=[new Uint8Array(3600),new Uint8Array(3600)];
- const p=new T.Vector3(),rot=new T.Quaternion(),offset=new T.Vector3();
- const neighbors=[-60,-1,0,1,60];
+ const cameras=[0,1].map(()=>new T.PerspectiveCamera(110,1,.04,18));
+ // Stack the views vertically. One GPU readback instead of two synchronous stalls.
+ const target=new T.WebGLRenderTarget(60,120);
+ target.scissorTest=true;
+ const pixels=new Uint8Array(28800),eyes=[pixels.subarray(0,14400),pixels.subarray(14400)];
+ const detector=new Optic();
+ const p=new T.Vector3(),rot=new T.Quaternion(),offset=new T.Vector3(),center=new T.Vector3();
  const layer=document.createElement('canvas');
  layer.id='facets';layer.width=432;layer.height=212;document.querySelector('main').append(layer);
- const ctx=layer.getContext('2d');
- let last=-1,rate=0;
- const hex=new Path2D();
+ const ctx=layer.getContext('2d'),debug=diagnostics(state);
+ const hex=new Path2D(),facets=[];
  for(let i=0;i<6;i++)hex.lineTo(4*Math.sin(i*Math.PI/3),4*Math.cos(i*Math.PI/3));
  hex.closePath();
- const debug=diagnostics(state);
- function sample(t){
-   layer.hidden=!state.eye;
-   if(t-last<(state.eye ? .12 : .25))return;
-   last=t;
+ for(let y=0;y<35;y++)for(let x=0;x<30;x++){
+   const u=(x+.5+.5*(y%2))*6.93-104,v=y*6-102;
+   if(u*u+v*v>9801)continue;
+   facets.push({u,v,i:4*(Math.round(30+u*.25)+60*Math.round(30-v*.25))});
+ }
+ const gamma=Uint8Array.from({length:256},(_,i)=>Math.round(255*Math.sqrt(i/255)));
+ let next=0;
+ function capture(){
    fly.head.updateWorldMatrix(true,false);
    fly.head.getWorldPosition(p);fly.head.getWorldQuaternion(rot);
-   const was=fly.phones.visible;
-   fly.body.visible=false;fly.phones.visible=false;
+   const phones=fly.phones.visible,body=fly.body.visible;
+   fly.body.visible=fly.phones.visible=false;
    const old=renderer.getRenderTarget(),shadows=renderer.shadowMap.autoUpdate;
    renderer.shadowMap.autoUpdate=false;
-   let flow=0,expansion=0,count=0,readMs=0;
-   ctx.clearRect(0,0,432,212);
+   let readMs;
    try{
      for(let eye=0;eye<2;eye++){
-       const side=eye*2-1;
+       const cam=cameras[eye],side=eye*2-1;
        cam.position.copy(p).add(offset.set(.146,.039,side*.194).multiplyScalar(fly.body.scale.x).applyQuaternion(rot));
        cam.lookAt(offset.set(1,.02,side*.34).applyQuaternion(rot).add(cam.position));
+       target.viewport.set(0,60*eye,60,60);
+       target.scissor.copy(target.viewport);
        renderer.setRenderTarget(target);renderer.render(scene,cam);
-       const start=performance.now();
-       renderer.readRenderTargetPixels(target,0,0,60,60,rgba);
-       readMs+=performance.now()-start;
-       debug?.eye(eye,rgba,cam);
-       const image=scratch[eye],prev=previous[eye];
-       for(let i=0;i<3600;i++)image[i]=(rgba[4*i]+2*rgba[4*i+1]+rgba[4*i+2])/4;
-       for(let y=0;y<35;y++)for(let x=0;x<30;x++){
-         const u=(x+.5+.5*(y%2))*6.93-104,v=y*6-102;
-         if(u*u+v*v>9801)continue;
-         const i=Math.round(30+u*.25)+60*Math.round(30-v*.25);
-         if(state.eye){
-           ctx.setTransform(1,0,0,1,108+216*eye+u,106+v);
-           ctx.fillStyle='rgb('+[0,1,2].map(j=>Math.min(255,Math.round(255*Math.sqrt(rgba[i*4+j]/255)))).join(',')+')';
-           ctx.fill(hex);
-         }
-         if(!prev||Math.abs(image[i]-prev[i])<6)continue;
-         let best=Infinity,dx=0,dy=0;
-         for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
-           const j=i+a+60*b;
-           let cost=Math.abs(a)+Math.abs(b);
-           for(const k of neighbors)cost+=Math.abs(image[i+k]-prev[j+k]);
-           if(cost<best){best=cost;dx=-a;dy=-b}
-         }
-         flow+=Math.hypot(dx,dy);expansion+=(dx*u-dy*v)/Math.max(1,Math.hypot(u,v));count++;
-       }
-       previous[eye]=image;
-       scratch[eye]=prev||new Uint8Array(3600);
      }
+     const start=performance.now();
+     renderer.readRenderTargetPixels(target,0,0,60,120,pixels);
+     readMs=performance.now()-start;
    }finally{
-     ctx.resetTransform();renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=shadows;
-     fly.body.visible=true;fly.phones.visible=was;
+     renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=shadows;
+     fly.body.visible=body;fly.phones.visible=phones;
    }
-   state.loom=count>30?Math.max(0,expansion/count):0;
-   rate=Math.min(150,flow*.12+state.loom*170);
-   state.optic=Math.ceil(rate);
-   debug?.sample(flow,count,readMs);
+   const mode=state.free?'room':state.screenActive?state.source:'';
+   detector.begin(mode,state.imageRevision);
+   if(state.eye)ctx.clearRect(0,0,432,212);
+   for(let eye=0;eye<2;eye++){
+     const rgba=eyes[eye],cam=cameras[eye];
+     debug?.eye(eye,rgba,cam);
+     if(state.free)detector.eye(eye,rgba);
+     else{
+       center.set(0,screenWall.y,screenWall.z).project(cam);
+       detector.eye(eye,rgba,30+30*center.x,30+30*center.y);
+     }
+     if(state.eye)for(const {i,u,v} of facets){
+       ctx.setTransform(1,0,0,1,108+216*eye+u,106+v);
+       ctx.fillStyle='rgb('+gamma[rgba[i]]+','+gamma[rgba[i+1]]+','+gamma[rgba[i+2]]+')';
+       ctx.fill(hex);
+     }
+   }
+   ctx.resetTransform();
+   const signal=state.sight=detector.finish();
+   state.loom=signal.loom;state.optic=signal.optic;
+   debug?.sample(detector.flow,detector.count,readMs);
  }
- if(debug)state.retina.capture=()=>{const t=last;sample(t+1);last=t};
- return sample;
+ if(debug)state.retina.capture=capture;
+ return t=>{
+   const show=!!state.eye;
+   if(layer.hidden===show)layer.hidden=!show;
+   if(!show&&!debug&&!state.free&&!state.screenActive){
+     detector.begin('',0);state.optic=state.loom=0;state.sight=null;next=t;
+     return;
+   }
+   if(t<next)return;
+   const interval=show||state.screenActive?1/20:.25;
+   next=Math.max(next+interval,t+interval*.5);
+   capture();
+ };
 }

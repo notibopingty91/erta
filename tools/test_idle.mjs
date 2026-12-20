@@ -13,7 +13,12 @@ for(let i=1;i<=200;i++){
 assert.equal(state.dead,false,'mort au repos');
 state.lowered=true;
 state.tick(11,.05,sound,true);
-assert.ok(Math.abs(input.audio-.2149)<1e-6&&input.visual>=15);
+assert.ok(Math.abs(input.audio-.2149)<1e-6);
+assert.equal(input.visual,0,'aucun minimum artificiel écran baissé');
+state.screenActive=true;state.optic=90;state.tick(11.04,.04,sound,true);
+assert.equal(input.visual,90);
+state.lowered=false;state.tick(11.08,.04,sound,true);
+assert.equal(input.visual,0);
 state.effect=0;state.started=11;
 for(let i=1;i<=180;i++){
   state.observeMotor(0,.05);

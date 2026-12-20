@@ -73,7 +73,9 @@ export function visualSource(state){
     const dt=Math.max(0,Math.min(.15,t-last));
     last=t;
     if(!paused)time+=dt;
-    const available=kind==='local'?local?.image.readyState>=2:kind!=='youtube';
+    // Keep the last decoded frame across a loop boundary or buffering.
+    if(local?.image.readyState>=2)local.userData.ready=true;
+    const available=kind==='local'?local?.userData.ready:kind!=='youtube';
     const active=state.lowered&&part>0&&available;
     const label=!state.lowered?'Écran relevé':!available?(kind==='youtube'?'Vision YouTube indisponible':'Chargement vidéo…'):
       kind==='audio'?'Vision : simulée · approximation':'Vision : réelle · '+(kind==='local'?'fichier':'mire');
@@ -82,8 +84,12 @@ export function visualSource(state){
     }
     state.screenActive=!!active;
     if(kind==='youtube')return null;
-    if(kind==='local')return available?local:null;
+    if(kind==='local'){
+      state.imageRevision=local.image.currentTime;
+      return available?local:null;
+    }
     if(part>0&&(dirty||!paused&&kind!=='gray')){draw();dirty=false}
+    state.imageRevision=texture.version;
     return texture;
   };
 }

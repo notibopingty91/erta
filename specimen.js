@@ -192,7 +192,8 @@ export function specimen(table) {
     head.position.copy(start);
     head.position.x-=.113*(state.withdraw||0);
     head.position.y+=.029*twitch-.088*sleep+.018*awake;
-    head.rotation.z=.31*watch*vision-.25*sleep+.11*twitch+.135*jerk+.39*(state.withdraw||0);
+    const visualResponse=vision*(1-.95*sleep);
+    head.rotation.z=.21*watch+.105*visualResponse-.25*sleep+.11*twitch+.135*jerk+.39*(state.withdraw||0);
     const look=state.free?Math.atan2(.595+flight.z,Math.max(.4,1.58-flight.x))-angle:0;
     head.rotation.y=T.MathUtils.clamp(look,-.78,.78)*watch+.07*movement*hearing*Math.sin(phase);
     head.rotation.y=T.MathUtils.lerp(head.rotation.y,-.57,seek);
@@ -203,6 +204,7 @@ export function specimen(table) {
       wings[i].rotation.x=sign*(.205+movement*Math.sin(phase*4.3)*(.028+wingDrive*.54+flying*.55));
       if(i===1&&state.sample?.song&&state.sample.wing>0)wings[i].rotation.x=1.5;
       feelers[i].rotation.z=movement*Math.sin(phase*3+i)*(.057+awake*.255+touch*.35)-.31*sleep;
+      feelers[i].rotation.z+=visualResponse*(.33+.18*Math.sin(phase*2+i));
       if(zone==='wing')wings[i].rotation.y=sign*(.51-.44*brush);
       else wings[i].rotation.y=sign*.51;
       if(zone==='antenna'||zone==='head')feelers[i].rotation.z+=brush*.88;

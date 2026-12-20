@@ -108,11 +108,13 @@ export class Activity extends Fallback {
     if(t-this.lastInput>=.033){
       this.lastInput=t;
       this.health.audio=clamp(.65*sound.level+.36*sound.bass+.55*sound.peak);
-      this.health.visual=Math.max(this.optic||0,this.lowered?15:0);
-      this.health.origin=this.lowered&&!(this.optic>=15)?'plancher écran':'flux WebGL';
+      const active=this.free||this.lowered&&this.screenActive;
+      this.health.visual=active?this.optic||0:0;
+      this.health.origin=this.free?'pièce WebGL':active?this.source:'repos';
       this.worker.postMessage({type:'input',input:{
         audio:this.health.audio,
-        visual:this.health.visual,free:this.free,dust:this.motion.dust>.8,drug:2.4*calm-alert
+        visual:this.health.visual,retinal:active?this.sight:null,
+        free:this.free,dust:this.motion.dust>.8,drug:2.4*calm-alert
       }});
     }
     if(this.dead){this.takeoff=false;return}

@@ -23,8 +23,8 @@ const rows=[];
      for(let i=0;i<frames;i++){
        const at=d.frame;
        while(at===d.frame)await new Promise(requestAnimationFrame);
-       out.push({optic:s.optic,loom:s.loom,flow:d.flow,readMs:d.readMs,visual:s.health.visual,
-         hz:s.sample.hz[1],dn:s.sample.dn,motor:s.sample.hz[3],head:app.fly.head.rotation.z});
+       out.push({contrast:s.sight?.color,flash:s.sight?.flicker,optic:s.optic,loom:s.loom,flow:d.flow,readMs:d.readMs,visual:s.health.visual,
+         hz:s.sample.hz[1],dn:s.sample.dn,motor:s.sample.hz[3],head:app.fly.head.rotation.z,antenna:app.fly.feelers[0].rotation.z});
      }
      return {n:s.n,fps:s.fps,eyes:(d.frame-first)*1000/(performance.now()-start),holes:d.holes,center:d.center,out};
    },frames);
@@ -37,13 +37,18 @@ const rows=[];
    await page.evaluate(async()=>{window.app=await import('./room.js');window.s=app.state});
    await page.waitForFunction(()=>s.sample&&s.retina?.frame>1);
    await page.evaluate(()=>{
+     // Keep the comparison at constant network size even on software GPUs.
+     if(s.mode==='Auto')document.getElementById('size').click();
+     const limit=document.getElementById('limit');
+     limit.value=164606;
+     limit.dispatchEvent(new Event('input'));
      document.getElementById('eye').click();
      document.getElementById('lower').click();
      const frame=document.createElement('iframe');
      frame.srcdoc='<style>body{background:repeating-linear-gradient(90deg,red 0 42px,lime 42px 84px,blue 84px 126px);animation:move 730ms linear infinite}@keyframes move{to{background-position:126px}}</style>';
      document.querySelector('#screen').append(frame);
    });
-   await page.waitForFunction(()=>s.watch>.98&&!document.querySelector('#facets').hidden);
+   await page.waitForFunction(()=>s.n===164606&&s.watch>.98&&!document.querySelector('#facets').hidden);
    const before=await record('dom',6);
    await save('dom');
    // Two renders in a single JS task. Only the CSS pattern changes, pose and lighting stay fixed.
@@ -73,9 +78,14 @@ const rows=[];
    });
    assert(widths[1]>widths[0]*1.1);
    console.log('Largeur apparente du lecteur',widths);
+   await page.selectOption('#source','gray');
+   await page.waitForFunction(()=>s.screenActive&&s.retina.holes.every(n=>n<10)&&s.health.visual===0);
+   const gray=await record('gray',5);
    await page.selectOption('#source','bars');
    await page.waitForFunction(()=>s.screenActive&&s.retina.holes.every(n=>n<10));
-   const bars=await record('bars',6);
+   await page.waitForFunction(()=>s.optic>30&&s.sample.hz[1]>5);
+   const bars=await record('bars',10);
+   assert.equal(bars.n,164606);
    await save('bars');
    assert(bars.center.every(([x,y])=>x>6&&x<54&&y>6&&y<54));
    const rgb=await page.evaluate(()=>[raw0,raw1,facets].map(c=>{
@@ -87,7 +97,22 @@ const rows=[];
    }));
    console.log('RGB',rgb);
    assert(rgb.every(a=>a.every(n=>n>15)));
-   await page.click('#facetsToggle');
+   const mean=(sample,key)=>sample.out.reduce((x,r)=>x+r[key],0)/sample.out.length;
+   assert(mean(bars,'optic')>mean(gray,'optic')+20);
+   assert(mean(bars,'hz')>mean(gray,'hz')+5);
+   assert(mean(bars,'contrast')>.08);
+   assert(mean(bars,'antenna')>mean(gray,'antenna')+.035);
+   await page.evaluate(()=>document.querySelector('#freeze').click());
+   await page.waitForFunction(()=>s.optic===0&&s.health.visual===0&&s.sample.hz[1]<2);
+   const stopped=await record('frozen',4);
+   assert(mean(stopped,'optic')<2&&mean(stopped,'hz')<2);
+   await page.evaluate(()=>document.querySelector('#freeze').click());
+   await page.waitForFunction(()=>s.optic>25&&s.sample.hz[1]>4);
+   await page.evaluate(()=>document.querySelector('#lower').click());
+   await page.waitForFunction(()=>!s.lowered&&s.watch<.03&&s.sample.hz[1]<2);
+   const up=await record('up',3);
+   assert(mean(up,'optic')<2&&mean(up,'hz')<2);
+   await page.evaluate(()=>document.querySelector('#facetsToggle').click());
    await page.waitForFunction(()=>document.querySelector('#facets').hidden);
    const frame=await page.evaluate(()=>s.retina.frame);
    await page.waitForFunction(f=>s.retina.frame>f,frame);
@@ -123,6 +148,9 @@ const rows=[];
    await page.evaluate(()=>document.querySelector('#stop').click());
    await page.waitForFunction(()=>!player.local&&s.source==='youtube'&&!s.screenActive);
    assert.deepEqual(errors,[]);
+ }catch(e){
+   console.error(errors,await page.evaluate(()=>[window.s?.source,window.s?.health.errors,document.querySelector('#health')?.innerText]));
+   throw e;
  }finally{
    fs.writeFileSync(dir+'/retina.json',JSON.stringify({rows,errors},null,2));
    await browser.close();

@@ -1,3 +1,4 @@
+import {VisualDrive} from "./visual-drive.mjs";
 // Shiu et al., Nature 2024, doi:10.1038/s41586-024-07763-9, Methods
 // and philshiu/Drosophila_brain_model/model.py. mV relative to -52, time in ms.
 // Exact decay, dt 1 ms, tau_m 20, tau_g 5, threshold -45, reset -52,
@@ -41,8 +42,10 @@ export class Circuit {
       a.current.set(current);
     }
     this.net=net;
+    this.vision=new VisualDrive(net);
     const {get,ptr,to}=net;
     const n=net.n;this.n=small?net.compact:n;
+    this.vision.resize(this.n);
     this.sign=a?.sign??new Int8Array(n);
     const groups=this.groups={plus:[],minus:[],touch:[],motor:[]};
     for(let i=0;i<n;i++){
@@ -122,6 +125,7 @@ export class Circuit {
         this.count[slot]=size;
       }
     }
+    if(n!==this.n)this.vision.resize(n);
     this.n=n;
   }
   perturb(type,action){
@@ -201,7 +205,10 @@ export class Circuit {
       for(const i of group)if(i<this.n&&(t+hash(i))%period===0)this.excite(i);
     };
     if(input.audio>0)feed(r.auditory,Math.ceil(150*input.audio));
-    if(input.visual)feed(r.visual,input.visual===true?45:input.visual);
+    if(input.visual){
+      if(input.retinal)this.vision.step(this);
+      else feed(r.visual,input.visual===true?45:input.visual);
+    }
     if(input.free&&now%8500<3200)feed(r.legMotor,8);
     if(input.dust)feed(r.antenna,20);
     if(now<this.sugarEnd){
@@ -221,6 +228,7 @@ export class Circuit {
     if(t%50===0)for(const i of this.patterns[id])this.excite(i);
   }
   advance(ms){
+    this.vision.tune(this.input.retinal,this.input.visual);
     const {ptr,to,weights}=this.net;
     const {n,v,g,until,sign,gain,ring,spikes,last,groups:r}=this;
     const drug=this.input.drug, threshold=7+drug*3, inhibition=1+drug*.55;
@@ -293,6 +301,7 @@ export class Circuit {
     const total=group=>group.reduce((sum,i)=>sum+spikes[i],0);
     const rate=group=>total(group)*1000/ms/group.length;
     const hz=[r.auditory,r.visual,r.touch,r.motor].map(rate);
+    if("retinal" in this.input)hz[1]=this.vision.read(spikes,ms);
     let fired=0;
     if(engine){
       const a=engine.arrays;
@@ -302,7 +311,7 @@ export class Circuit {
       for(let i=0;i<n;i++)fired+=spikes[i];
     }
     hz.push(fired*1000/ms/n);
-    return {hz,events,song:this.now<this.songEnd&&total(r.pIP10)>0,olf:[total(r.ORN_DM1)+total(r.ORN_VA2),total(r.DM1_lPN)+total(r.VA2_adPN),total(r.KC)],dn:total(r.descending),giant:total(r.DNp01),touch:rate(r.touch),
+    return {hz,visualPath:this.vision.path,events,song:this.now<this.songEnd&&total(r.pIP10)>0,olf:[total(r.ORN_DM1)+total(r.ORN_VA2),total(r.DM1_lPN)+total(r.VA2_adPN),total(r.KC)],dn:total(r.descending),giant:total(r.DNp01),touch:rate(r.touch),
       turn:r.L.length&&r.R.length?(rate(r.L)-rate(r.R))*.1:0,back:total(r.MDN)>0,wing:rate(r.wingMotor),leg:rate(r.legMotor),
       mouth:rate(r.proboscis),result:this.result};
   }
