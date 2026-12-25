@@ -1,5 +1,6 @@
 // No Three.js imports here, including transitive ones.
-import {Activity,effects} from './activity.js';
+import {Activity} from './activity.js';
+import {syringeKeys,syringeControls} from './syringes.js';
 import {Listening} from './audio.js';
 import {installHealth} from './health.js';
 import {learning} from './learning.js';
@@ -48,12 +49,11 @@ export function recover(){
   video.onSource();
   $('listen').onclick=()=>ears.toggle();
   addEventListener('pagehide',()=>ears.stop());
-  $('calm').onclick=()=>state.select(0);
-  $('sens').onclick=()=>state.select(1);
+  const updateSyringes=syringeControls(state,i=>state.select(i));
   $('cancel').onclick=()=>state.cancel();
   $('touch').onclick=()=>state.touch(performance.now()/1000);
   const commands={KeyE:'touch',KeyL:'listen',KeyK:'pause',KeyR:'max',KeyJ:'stop',KeyX:'cancel',
-    Digit1:'calm',Digit2:'sens',Digit3:'choose',Digit4:'cue',Digit5:'sugar',Digit6:'train',
+    ...syringeKeys,Digit3:'choose',Digit4:'cue',Digit5:'sugar',Digit6:'train',
     Digit7:'probe',Digit8:'erase',Digit9:'size',KeyN:'learning'};
   addEventListener('keydown',e=>{
     if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select,[contenteditable]')||document.querySelector('dialog').open)return;
@@ -69,10 +69,7 @@ export function recover(){
       next=now+100;
       $('clock').textContent=new Date(now).toISOString().slice(11,19);
       $('condition').textContent=state.dead?'Morte · simulation':'Simulation 2D';
-      $('effect').hidden=!state.dead&&state.held===-1&&state.effect===-1;
-      $('effect').querySelector('span').textContent=state.dead?'Immobilisée':state.held>=0?effects[state.held]+' en main':(effects[state.effect]||'')+' '+Math.ceil(state.remaining)+' s';
-      $('cancel').textContent=state.dead?'Réanimer · X':'Annuler · X';
-      $('touch').querySelector('span').textContent=state.held>=0?'Injecter':'Toucher';
+      updateSyringes();
       $('listen').querySelector('span').textContent=ears.capture?'Arrêter l’écoute':ears.pending?'En attente…':'Écouter l’onglet';
       $('audio-mode').textContent=ears.capture?'audio analysé':'audio simulé';
       $('metrics').textContent='Niveau '+Math.round(sound.level*100)+' % · Basses '+Math.round(sound.bass*100)+' % · Pic '+Math.round(sound.peak*100)+' %';

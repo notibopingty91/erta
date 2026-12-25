@@ -1,6 +1,7 @@
 import * as T from 'three';
-import { pi,sides,rnd,group,box,ball,cyl,ring,rod,panel,tube,paint,lit,halo,shadow,
-  movable,texture,stencilled,steel,iron,silver,gold,rust,enamel,porcelain,leather,rubber } from './studio.js';
+import {syringes} from './syringes.js';
+import { pi,sides,rnd,group,box,ball,cyl,ring,rod,tube,paint,lit,halo,shadow,
+  movable,texture,stencilled,steel,iron,silver,gold,rust,enamel,leather,rubber } from './studio.js';
 
 const walnut=paint(0x39271f,.55), graphite=paint(0x272321,.72);
 const copper=paint(0xb67447,.36,.64);
@@ -129,23 +130,29 @@ export function cart(world){
     }
     ball(tray,gold,x,.036,.018,.021);
   }
-  box(tray,steel,.296,.012,-.048,.119,.022,.524);
-  for(let i=0;i<23;i++)box(tray,silver,.226,.013,.18-.021*i,.029,.012,.014).rotation.y=.5;
-  box(tray,leather,.295,.026,.314,.092,.049,.218,.019);
+  box(tray,steel,.271,.012,-.048,.119,.022,.524);
+  for(let i=0;i<23;i++)box(tray,silver,.201,.013,.18-.021*i,.029,.012,.014).rotation.y=.5;
+  box(tray,leather,.27,.026,.314,.092,.049,.218,.019);
   const glass=paint(0xdbffed,.13,.28,{transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide});
-  const syringes=['Calmant','Sensibilisant'].map((name,i)=>{
-    const color=i?'#ffa551':'#6addff';
-    const item=group(tray,.507+i*.202,.039,-.102);
+  const items=syringes.map(({name,color,key},i)=>{
+    const x=.413+i*.159;
+    const item=group(tray,x,.062,-.102);
+    item.name=name;
+    item.scale.set(.87,.87,1);
     const fluid=lit(color);
     cyl(item,glass,0,0,0,.057,.322).rotation.x=pi/2;
-    rod(item,fluid,[0,0,-.151],[0,0,.081],.041);
+    const liquid=group(item,0,0,-.151);
+    liquid.name='liquid';
+    rod(liquid,fluid,[0,0,0],[0,0,.232],.041);
     rod(item,silver,[0,0,-.362],[0,0,-.148],.011);
-    rod(item,iron,[0,0,.068],[0,0,.252],.023);
+    const plunger=group(item);
+    plunger.name='plunger';
+    rod(plunger,iron,[0,0,.068],[0,0,.252],.023);
     for(let j=0;j<4;j++) ring(item,iron,0,0,-.112+.049*j,.058,.004);
     ring(item,silver,0,0,.151,.067,.012);
-    cyl(item,fluid,0,0,.261,.064,.026).rotation.x=pi/2;
-    halo(item,0,.05,0,.385,color,.39);
-    stencilled(tray,i?'02':'01',.51+.202*i,.003,.195,.16,.087,'#0e201c',color).rotation.x=-pi/2;
+    cyl(plunger,fluid,0,0,.261,.064,.026).rotation.x=pi/2;
+    halo(item,0,.05,0,.29,color,.35);
+    stencilled(tray,key,x,.003,.245,.144,.082,'#0e201c',color).rotation.x=-pi/2;
     return movable(item);
   });
   for(let i=0;i<2;i++){
@@ -153,7 +160,45 @@ export function cart(world){
     box(tray,steel,-.308,.028,z,.598,.037,.048);
     for(const s of sides)box(tray,silver,-.308+.292*s,.069,z,.033,.112,.052);
   }
-  return syringes;
+  return items;
+}
+
+// Draw a copy in the player's view only, outside the two retinal renders.
+export function syringeView(items){
+  const layer=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,.01,6);
+  eye.position.z=2;
+  layer.add(new T.HemisphereLight(0xfff8e6,0xa88b73,2));
+  const light=new T.DirectionalLight(0xffefd7,2.4);
+  light.position.set(-1,2,2);layer.add(light);
+  const axis=new T.Vector3(.53,-.78,.43).normalize();
+  const copies=[];
+  return (renderer,state)=>{
+    if(state.held<0&&state.effect<0)return;
+    const age=performance.now()/1000-state.started;
+    const injecting=state.held<0&&state.effect>=0&&age<.65;
+    if((state.held<0&&!injecting)||state.kit?.held)return;
+    const id=injecting?state.effect:state.held;
+    if(!copies[id]){
+      const model=items[id].clone();
+      model.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);
+      model.traverse(o=>{if(o.isSprite)o.visible=false});
+      copies[id]={model,liquid:model.getObjectByName('liquid'),plunger:model.getObjectByName('plunger')};
+      layer.add(model);
+    }
+    for(const entry of copies)if(entry)entry.model.visible=entry===copies[id];
+    const {model,liquid,plunger}=copies[id];
+    const scale=Math.min(.91,innerWidth/innerHeight*1.06);
+    const push=injecting?T.MathUtils.smoothstep(age,.16,.43):0;
+    const reach=injecting?T.MathUtils.smoothstep(age,0,.16)-T.MathUtils.smoothstep(age,.43,.65):0;
+    plunger.position.z=-.095*push;
+    liquid.scale.z=1-.095*push/.232;
+    model.scale.set(.72,.72,1).multiplyScalar(scale);
+    model.position.copy(axis).multiplyScalar(scale*(.54-.178*reach));
+    if(injecting)model.position.y-=1.35*T.MathUtils.smoothstep(age,.46,.65);
+    eye.right=innerWidth/innerHeight;eye.left=-eye.right;eye.updateProjectionMatrix();
+    const clear=renderer.autoClear;renderer.autoClear=false;
+    try{renderer.clearDepth();renderer.render(layer,eye)}finally{renderer.autoClear=clear}
+  };
 }
 
 export function speakers(world){

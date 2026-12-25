@@ -2,7 +2,7 @@
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(x,y,k)=>x+(y-x)*k;
-export const effects=['Calmant','Sensibilisant'];
+export {effects} from './syringes.js';
 export class Fallback {
   channels=[0,0,0,.03,.13];
   flight={x:0,y:0,z:0};
@@ -21,6 +21,7 @@ export class Fallback {
       this.held=-1;
       this.started=t;
       this.remaining=64;
+      this.intensity=0;
     }
   }
   cancel(){
@@ -34,14 +35,20 @@ export class Fallback {
       this.launched=t;
     }
   }
-  tick(t,dt,sound,playing){
-    const follow=(x,y,speed)=>mix(x,y,1-Math.exp(-dt*speed));
+  updateEffect(t){
     if(this.effect!==-1){
       const age=t-this.started;
       this.remaining=Math.max(0,64-age);
       this.intensity=smooth(age/3)*smooth(this.remaining/3);
       if(!this.remaining)this.effect=-1;
     }
+  }
+  get stimulant(){
+    return this.effect===2?this.intensity:0;
+  }
+  tick(t,dt,sound){
+    const follow=(x,y,speed)=>mix(x,y,1-Math.exp(-dt*speed));
+    this.updateEffect(t);
     const calm=this.effect===0?this.intensity:0;
     const alert=this.effect===1?this.intensity:0;
     this.sleep=follow(this.sleep,calm,2);
@@ -51,7 +58,8 @@ export class Fallback {
     this.open=follow(this.open,this.free?1:0,6);
     this.headset=follow(this.headset,this.speakers?0:1,9);
     this.watch=follow(this.watch,this.lowered?1:0,3);
-    const speed=1-.69*calm;
+    const burst=this.stimulant*(.55+.45*Math.sin(5.3*t));
+    const speed=1-.69*calm+.45*burst;
     a[0]=follow(a[0],clamp(gain*drive),speed*(drive>a[0]?17:3));
     a[1]=follow(a[1],clamp((this.optic||0)/150)*(1-.68*calm),4*speed);
     a[2]=follow(a[2],clamp(this.contact*gain),this.contact>a[2]?21*speed:4);
@@ -71,7 +79,7 @@ export class Fallback {
     this.air=follow(this.air,air,6);
     const arousal=clamp((.15+.04*Math.sin(t*2)+a[0]*.85+a[1]*.27+a[2]+this.jerk+.25*this.air)*(1-.77*calm));
     a[4]=follow(a[4],arousal,arousal>a[4]?9*speed:1.55);
-    a[3]=follow(a[3],clamp((.016+.68*a[4]**2+.46*a[2]+.43*a[0]+this.jerk)*speed+.56*this.air),9*speed);
+    a[3]=follow(a[3],clamp((.016+.68*a[4]**2+.46*a[2]+.43*a[0]+this.jerk)*speed+.56*this.air+burst*(.64+.35*drive)),9*speed);
     this.phase+=dt*(2.62+13*a[3]+this.air*9)*speed;
     const f=this.flight;
     const wave=cycle*.91;

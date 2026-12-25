@@ -3,7 +3,6 @@ import {Motion} from './motion.mjs';
 import {Fallback} from './fallback.js';
 export {effects} from './fallback.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
-const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(x,y,k)=>x+(y-x)*k;
 
 export class Activity extends Fallback {
@@ -96,12 +95,7 @@ export class Activity extends Fallback {
     }
     const follow=(x,y,speed)=>mix(x,y,1-Math.exp(-dt*speed));
     const a=this.channels,r=this.sample;
-    if(!this.dead&&this.effect!==-1){
-      const age=t-this.started;
-      this.remaining=Math.max(0,64-age);
-      this.intensity=smooth(age/3)*smooth(this.remaining/3);
-      if(!this.remaining)this.effect=-1;
-    }
+    if(!this.dead)this.updateEffect(t);
     const calm=this.effect===0?this.intensity:0;
     const alert=this.effect===1?this.intensity:0;
     this.sleep=follow(this.sleep,calm,2);
@@ -115,7 +109,8 @@ export class Activity extends Fallback {
       this.worker.postMessage({type:'input',input:{
         audio:this.health.audio,
         visual:this.health.visual,retinal:active?this.sight:null,
-        free:this.free,dust:this.motion.dust>.8,drug:2.4*calm-alert
+        free:this.free,dust:this.motion.dust>.8,drug:2.4*calm-alert,
+        stimulant:this.dead||this.dying?0:this.stimulant
       }});
     }
     if(this.dead){this.takeoff=false;return}

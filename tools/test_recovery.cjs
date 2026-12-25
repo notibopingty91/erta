@@ -25,6 +25,10 @@ fs.mkdirSync(dir,{recursive:true});
    await p.waitForFunction(()=>state?.n===164606&&state.sample);
    assert(!requests.some(url=>url.includes('/vendor/three/')));
    assert(await p.isVisible('#scope'));
+   await p.click('#cocaine');await p.click('#touch');
+   await p.waitForFunction(()=>state.effect===2&&state.intensity>.9&&state.sample.leg>4);
+   await p.click('#cancel');
+   assert.equal(await p.evaluate(()=>state.effect),-1);
    await p.screenshot({path:dir+'/recovery.png'});
    await p.evaluate(()=>{
      Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{

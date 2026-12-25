@@ -6,9 +6,9 @@ import * as T from 'three';
 import { game } from './game.js';
 import { projection } from './projector.js';
 import { monitor } from './monitor.js';
-import { group,box,shadow,bake,attach,rnd,texture,steel,enamel,iron,gold,pi,V } from './studio.js';
+import { group,box,shadow,bake,attach,rnd,texture,steel,iron,gold,pi } from './studio.js';
 import { basement,spots } from './basement.js';
-import { chair,consoleUnit,cart,speakers,scents } from './furniture.js';
+import { chair,consoleUnit,cart,speakers,scents,syringeView } from './furniture.js';
 import { sampleJar } from './brain.js';
 import { specimen } from './specimen.js';
 
@@ -38,6 +38,7 @@ const fixture=consoleUnit(world);
 const seat=chair(world);
 seat.rotation.y=pi/2;
 const items=cart(world);
+const drawSyringe=syringeView(items);
 const cones=speakers(world);
 const scope=monitor(group(world,-1.2,0,-.26));
 const fly=specimen(seat);
@@ -210,6 +211,7 @@ function render(now){
     nextShadow=now+(state.free?65:120);
   }
   renderer.render(scene,camera);
+  drawSyringe(renderer,state);
   try{kit?.render(dt,elapsed)}
   catch(e){
     state.health.report('kit.js',e);

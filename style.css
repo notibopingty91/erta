@@ -52,8 +52,11 @@ button{display:flex;justify-content:center;align-items:center;width:auto;height:
 button:disabled{opacity:.55;cursor:default}
 kbd{font:12px monospace;background:#d7e8d514;color:#dbecd7;padding:3px 5px;border:1px solid #d5f1c12e;border-radius:4px}
 button:hover kbd,button[aria-pressed=true] kbd{color:#0a100e;border-color:#17241666}
-#calm:not(:hover):not([aria-pressed=true]) kbd{color:#77deff}
-#sens:not(:hover):not([aria-pressed=true]) kbd{color:#ffb572}
+.keys :is(#calm,#sens,#cocaine){border-top:2px solid var(--fluid)}
+.keys :is(#calm,#sens,#cocaine):not(:hover):not([aria-pressed=true]) kbd{color:var(--fluid)}
+.keys #touch{grid-column:1/-1;justify-content:center}
+.keys:has([aria-pressed=true]:is(#calm,#sens,#cocaine)) #touch{background:var(--green);color:#0a110c}
+.keys:has([aria-pressed=true]:is(#calm,#sens,#cocaine)) #touch kbd{color:inherit;border-color:#17241666}
 #play{width:42px}
 #stop{padding:0 5px}
 #aim,#prompt,#notice{position:absolute;left:50%;top:50%;pointer-events:none;transform:translate(-50%,-50%);z-index:2}

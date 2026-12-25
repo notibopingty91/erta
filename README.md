@@ -71,7 +71,7 @@ Clique dans la salle pour capturer la souris, puis vise et clique. Échap libèr
 | ZQSD (WASD sur clavier anglais), Maj | Marcher, courir |
 | G | Afficher ou masquer le pavé de déplacement |
 | E | Toucher la mouche ou appliquer la sélection |
-| 1 / 2 | Prendre le calmant ou le sensibilisant sur le chariot |
+| 1 / 2 / 0 | Choisir le calmant, le sensibilisant ou la cocaïne simulée (violet) |
 | X | Annuler l’effet et reposer la sélection |
 | F | Libérer ou attacher la mouche |
 | C | Passer du casque aux enceintes quand elle est attachée |
@@ -82,7 +82,9 @@ Clique dans la salle pour capturer la souris, puis vise et clique. Échap libèr
 | K / Y / J | Lecture ou pause, lecteur en grand, fermeture |
 | B / P / H | Ambiance de la lampe, plein écran, aide |
 
-Les deux effets montent en trois secondes, restent actifs environ une minute puis s’estompent. Les tracés du moniteur indiquent l’audition, la vision, le toucher, le mouvement et l’éveil. Ils pilotent l’animation. En vol, le casque reste sur la table et les enceintes prennent le relais.
+Les trois effets montent en trois secondes, restent actifs environ une minute puis s’estompent. Une nouvelle injection remplace la précédente. Les tracés du moniteur indiquent l’audition, la vision, le toucher, le mouvement et l’éveil. Ils pilotent l’animation. En vol, le casque reste sur la table et les enceintes prennent le relais.
+
+**Seringue violette · Cocaïne simulée**. Clique sur la seringue ou appuie sur **0**, puis vise la mouche et clique ou utilise **E**. Sur mobile et en mode 2D, touche **Cocaïne** puis **Injecter**. **X** interrompt la stimulation. L’effet dure 64 secondes au total. Il ajoute des impulsions par salves aux groupes moteurs des pattes et des ailes. L’entrée sonore renforce ces salves. La courbe Motricité indique les décharges calculées. Sans réseau, le mouvement est animé directement. Ces paramètres sont des choix de jeu, sans équivalence pharmacologique.
 
 ## Vidéo et son
 
@@ -131,7 +133,7 @@ Deux bocaux de la rangée centrale ou les boutons DM1 et VA2 produisent deux com
 - Aucune paire directe des entrées choisies vers les KC ne subsiste. Un **adaptateur approximatif** répartit les six stimuli de jeu en motifs disjoints de 254 KC sur 4 063, déterminés par hachage du body ID. Chaque motif reçoit des impulsions synchrones à 20 Hz pendant 800 ms. Le flux vidéo continu ne sert pas à reconnaître les sons appris.
 - Les compartiments sont estimés par les connexions directes des DAN vers les MBON, en retenant les cibles où les synapses PAM dépassent celles des PPL1. Quand les PAM de récompense déchargent dans les 3 s, l’efficacité des arcs existants KC → MBON ciblés est multipliée par 0,56 si le KC a déchargé dans les 2,5 s précédentes pendant l’essai. Les comptes anatomiques restent intacts. Sans sucre, les arcs actifs récupèrent 36 % de leur déficit. L’oubli exponentiel a une constante de 30 min. Ces coefficients relèvent du jeu.
 - [Aso et al., eLife 2014, fig. 2–5](https://doi.org/10.7554/eLife.04580). L’indice sur 800 ms soustrait la moyenne des MBON01/03/04/05/06 à celle des MBON11/12. C’est une approximation de valence à partir d’ensembles expérimentaux. La tête et la trompe réagissent au-dessus de 4 Hz. La goutte provoque aussi une réponse immédiate.
-- Les cinq courbes indiquent les moyennes sur 50 ms pour les JO auditifs, types visuels présents (moyenne des taux par type), entrées tactiles, motoneurones et ensemble du réseau. Les hauteurs des courbes sont normalisées par groupe. Le raster montre jusqu’aux 300 premières décharges par fenêtre et les trois neurones les plus actifs ont leur type et leur body ID. Les descendants déclenchent les sursauts. Les motoneurones modulent ailes et pattes. Le vol, les gestes et les seringues sont des mécaniques d’animation. Les effets changent le seuil de ±3 mV et l’inhibition de ±55 %, sans prétention pharmacologique.
+- Les cinq courbes indiquent les moyennes sur 50 ms pour les JO auditifs, types visuels présents (moyenne des taux par type), entrées tactiles, motoneurones et ensemble du réseau. Les hauteurs des courbes sont normalisées par groupe. Le raster échantillonne les décharges. Le calmant et le sensibilisant modifient le seuil et l’inhibition. La cocaïne simulée agit uniquement par stimulation motrice. Ces effets sont des règles de jeu.
 
 ## Reproduire et vérifier
 

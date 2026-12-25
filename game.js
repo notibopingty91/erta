@@ -2,6 +2,7 @@ import {scents} from './furniture.js';
 import {learning} from './learning.js';
 import * as T from 'three';
 import {Activity,effects} from './activity.js';
+import {syringeKeys,syringeControls} from './syringes.js';
 import {Listening} from './audio.js';
 import {video,nativeView} from './player.js';
 import {touchControls} from './mobile.js';
@@ -12,7 +13,7 @@ const clamp=T.MathUtils.clamp;
 const time=()=>performance.now()/1000;
 const shortcuts={
   KeyT:'follow',KeyN:'learning',Digit3:'choose',Digit4:'cue',Digit5:'sugar',Digit6:'train',Digit7:'probe',Digit8:'erase',Digit9:'size',
-  KeyE:'touch', Digit1:'calm', Digit2:'sens', KeyX:'cancel', KeyF:'release', KeyC:'route',
+  KeyE:'touch', ...syringeKeys, KeyX:'cancel', KeyF:'release', KeyC:'route',
   KeyV:'lower', KeyL:'listen', KeyM:'show-scope',KeyO:'open-obj', KeyR:'max', KeyB:'buzz',
   KeyH:'info',KeyP:'full', KeyJ:'stop',KeyK:'pause',KeyY:'preview',KeyG:'move'
 };
@@ -145,20 +146,24 @@ export function game(camera,fly,items,graph) {
     const click=!drag.moved;
     drag=null;
     if(!click||locked())return;
-    if(state.kit?.held||e.pointerType==='touch') interact(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
-    else if(!state.kit?.pick(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight))capture();
+    const x=2*e.clientX/innerWidth-1,y=1-2*e.clientY/innerHeight;
+    if(state.kit?.held||state.held!==-1||e.pointerType==='touch')return interact(x,y);
+    if(state.kit?.pick(x,y))return;
+    const index=items.indexOf(hit(x,y));
+    if(index>=0)choose(index);
+    else capture();
   };
   const targets=[...items,fly.body,fly.phones,graph,...scents];
   let part=3;
   function hit(x,y){
     ray.setFromCamera({x,y},camera);
-    let best=-1,nearest=Infinity;
-    targets.forEach((g,i)=>{
+    let best=null,nearest=Infinity;
+    targets.forEach(g=>{
       if(!g.visible)return;
       g.updateWorldMatrix(true,true);
       const result=ray.intersectObject(g,true).find(h=>!h.object.isSprite);
       if(result && result.distance<nearest){
-        nearest=result.distance;best=i;
+        nearest=result.distance;best=g;
         let object=result.object;
         while(object&&!object.userData.sensor)object=object.parent;
         part=object?.userData.sensor??3;
@@ -170,19 +175,22 @@ export function game(camera,fly,items,graph) {
     if(state.kit?.held)return state.kit.use(x,y);
     if(state.kit?.pick(x,y))return;
     const target=hit(x,y);
-    if(target>=5){
-      const jar=scents[target-5],lid=jar.userData.lid;
+    const odor=scents.indexOf(target);
+    if(odor>=0){
+      const jar=target,lid=jar.userData.lid;
       if(!jar.userData.open){
         if(!state.smell)return;
-        jar.userData.open=true;lid.position.y+=.12;state.smell(target+1);
-        tip(target===5?'DM1':'VA2');
+        jar.userData.open=true;lid.position.y+=.12;state.smell(6+odor);
+        tip(odor===0?'DM1':'VA2');
         setTimeout(()=>{lid.position.y-=.12;jar.userData.open=false},3000);
       }
       return;
     }
-    if(target===2&&state.free&&state.held===-1)return $('#release').click();
-    if(target===2||target===3)return touch(part);
-    if(target>=0)$('#'+['calm','sens','touch','touch','show-scope'][target]).click();
+    if(target===fly.body&&state.free&&state.held===-1)return $('#release').click();
+    if(target===fly.body||target===fly.phones)return touch(part);
+    if(target===graph)return $('#show-scope').click();
+    const index=items.indexOf(target);
+    if(index>=0)choose(index);
   }
   function choose(i){
     state.kit?.stow();
@@ -190,9 +198,8 @@ export function game(camera,fly,items,graph) {
     items.forEach((g,j)=>g.visible=state.held!==j);
     tip(state.held===-1?'Seringue reposée':effects[i]+' en main · Clique sur la mouche');
   }
-  $('#calm').onclick=()=>choose(0);
-  $('#sens').onclick=()=>choose(1);
-  $('#touch').onclick=()=>touch(locked()&&hit(0,0)===2?part:3);
+  const updateSyringes=syringeControls(state,choose);
+  $('#touch').onclick=()=>touch(locked()&&hit(0,0)===fly.body?part:3);
   function touch(zone){
     const held=state.held;
     state.touch(time(),zone);
@@ -246,22 +253,22 @@ export function game(camera,fly,items,graph) {
     if(now<next)return;
     next=now+.07;
     const held=state.held, name=held===-1?'Toucher':'Injecter';
-    const target=locked()&&!state.kit?.held?hit(0,0):-1;
-    if(!state.kit?.held)setText('#prompt',target<0?'':['Calmant','Sensibilisant',name,name,'Moniteur','Bocal DM1','Bocal VA2'][target]);
-    setText('#touch span',name);
+    if(!state.kit?.held){
+      const target=locked()?hit(0,0):null;
+      const label=!target?'':target===graph?'Moniteur':target===fly.body||target===fly.phones?name:
+        target===scents[0]?'Bocal DM1':target===scents[1]?'Bocal VA2':target.name;
+      setText('#prompt',label);
+    }
+    updateSyringes();
     const status=state.dead?'Morte · simulation':state.dying?'Atterrissage final':!state.free?'Attachée':state.motion?.mode||'Libre';
     setText('#condition',status+(state.speakers?' · Enceintes':' · Casque'));
     setText('#release span',state.free?'Attacher':'Libérer');
     setText('#route span',state.speakers?'Casque':'Enceintes');
     $('#route').disabled=state.free;
     setText('#lower span',state.lowered?'Relever l’écran':'Baisser l’écran');
-    for(const [id,value] of [['calm',held===0],['sens',held===1],['lower',state.lowered],['release',state.free],['listen',!!ears.capture]]){
+    for(const [id,value] of [['lower',state.lowered],['release',state.free],['listen',!!ears.capture]]){
       $('#'+id).setAttribute('aria-pressed',String(value));
     }
-    $('#effect').hidden=!state.dead&&held===-1 && state.effect===-1;
-    setText('#cancel',state.dead?'Réanimer · X':'Annuler · X');
-    const active=state.effect<0?'':effects[state.effect]+' · '+Math.ceil(state.remaining)+' s';
-    setText('#effect span',state.dead?'Immobilisée':held>=0?effects[held]+' en main':active);
     setText('#listen span',ears.capture?'Arrêter l’écoute':ears.pending?'En attente…':'Écouter l’onglet');
     setText('#audio-mode',ears.capture?'audio analysé':'audio simulé');
     const pct=v=>Math.round(v*100)+' %';

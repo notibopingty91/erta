@@ -210,6 +210,14 @@ export class Circuit {
       else feed(r.visual,input.visual===true?45:input.visual);
     }
     if(input.free&&now%8500<3200)feed(r.legMotor,8);
+    // Fictional stimulant. Drive the existing motor groups in short bouts.
+    // Sound changes their recruitment, never the measured sensory input.
+    if(input.stimulant>0){
+      const active=now%1350<490||now%1350>=860&&now%1350<1040;
+      const strength=input.stimulant;
+      feed(r.legMotor,Math.round(strength*((active?10:1)+6*input.audio)));
+      if(active)feed(r.wingMotor,Math.round(strength*(3+9*input.audio)));
+    }
     if(input.dust)feed(r.antenna,20);
     if(now<this.sugarEnd){
       if(this.punishing)feed(r.PPL1,85);
@@ -237,7 +245,7 @@ export class Circuit {
     if(engine)engine.arrays.stats.fill(0);
     spikes.fill(0,0,n);
     for(let end=this.now+ms;this.now<end;this.now++){
-      if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual||this.input.free||this.forced.length||this.now<this.songEnd)
+      if(this.trial&&this.now-this.trial.start<800||this.now<this.sugarEnd||this.input.audio||this.input.visual||this.input.free||this.input.stimulant||this.forced.length||this.now<this.songEnd)
         this.activeUntil=this.now+500;
       if(this.instrument)this.instrument.step(this);
       if(this.now>this.activeUntil){

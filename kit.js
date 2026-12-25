@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {group,ball,box,paint,iron,steel,gold,stencilled,bake} from './studio.js';
 import {Inventory} from './inventory.mjs';
+import {syringes} from './syringes.js';
 
 const $=s=>document.querySelector(s);
 const clamp=T.MathUtils.clamp;
@@ -120,7 +121,7 @@ export function instrumentsKit(scene,camera,state,fly,renderer,installers){
       return false;
     },
     select(id){
-      if(state.held!==-1)$('#'+(state.held?'sens':'calm')).click();
+      if(state.held!==-1)$('#'+syringes[state.held].id).click();
       inv.select(id);$('#useRow').hidden=false;canvas.focus({preventScroll:true});
     },
     stow(){
